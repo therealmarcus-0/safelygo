@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
@@ -300,5 +302,67 @@ class SupabaseLocationShareRepository implements LocationShareRepository {
           .where((s) => s.ownerId != _me && s.isActive(now))
           .toList();
     });
+  }
+}
+
+class SupabaseStaffReportRepository implements StaffReportRepository {
+  SupabaseStaffReportRepository(this._db);
+  final SupabaseClient _db;
+
+  @override
+  Future<Map<String, ReportDetails>> loadAllDetails() async {
+    try {
+      // Staff are allowed to read every row; for a student this returns nothing.
+      final rows = await _db.from('report_details').select().order('created_at', ascending: false).limit(500);
+      final reporterIds = <String>{
+        for (final r in rows)
+          if (r['reporter_id'] != null) r['reporter_id'] as String,
+      };
+      final names = <String, String>{};
+      if (reporterIds.isNotEmpty) {
+        final people = await _db.from('profiles').select('id, full_name').inFilter('id', reporterIds.toList());
+        for (final p in people) {
+          names[p['id'] as String] = (p['full_name'] as String?) ?? '';
+        }
+      }
+      return {
+        for (final r in rows)
+          r['report_id'] as String: ReportDetails(
+            reportId: r['report_id'] as String,
+            reporterId: r['reporter_id'] as String?,
+            reporterName: () {
+              final name = names[r['reporter_id']] ?? '';
+              return name.isEmpty ? 'Unknown student' : name;
+            }(),
+            description: r['description'] as String,
+            occurredAt: DateTime.parse(r['occurred_at'] as String).toLocal(),
+            photoPath: r['photo_path'] as String?,
+          ),
+      };
+    } catch (_) {
+      throw const FriendlyException('Could not load the report details.');
+    }
+  }
+
+  @override
+  Future<void> setStatus(String reportId, ReportStatus status) async {
+    try {
+      final changed = await _db.from('reports').update({'status': status.dbValue}).eq('id', reportId).select();
+      // The database silently changes nothing for non-staff, so check.
+      if (changed.isEmpty) throw const FriendlyException('You are not allowed to change this report.');
+    } on FriendlyException {
+      rethrow;
+    } catch (_) {
+      throw const FriendlyException('Could not change the status. Check your connection and try again.');
+    }
+  }
+
+  @override
+  Future<Uint8List?> downloadPhoto(String path) async {
+    try {
+      return await _db.storage.from('report-photos').download(path);
+    } catch (_) {
+      throw const FriendlyException('Could not load the photo.');
+    }
   }
 }

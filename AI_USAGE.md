@@ -54,3 +54,10 @@ location sharing)**
 - Also installed (with the AI): the Dart packages `url_launcher` and
   `geolocator`, both from my approved plan. Firebase packages are NOT added yet.
 
+**Part 4: build step 7 (staff admin panel)**
+- Model: Claude Sonnet 5.5 (`claude-sonnet-5-5`) wrote the code and tests
+  (`lib/screens/security/staff_board.dart`, `staff_report_detail.dart`, the staff
+  repository, and tests). No separate review was run for this small step; the
+  database rules it relies on were reviewed earlier.
+- What I (Marcus) did: asked the AI to continue through the plan.
+

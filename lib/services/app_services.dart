@@ -18,6 +18,7 @@ class AppServices {
     required this.reports,
     required this.emergencyContacts,
     required this.trustedContacts,
+    required this.staffReports,
     required this.locationShares,
     required this.sharing,
     this.pickPhoto = pickPhotoFromDevice,
@@ -30,6 +31,7 @@ class AppServices {
   final ReportRepository reports;
   final EmergencyContactRepository emergencyContacts;
   final TrustedContactRepository trustedContacts;
+  final StaffReportRepository staffReports;
   final LocationShareRepository locationShares;
 
   /// Runs MY location share (start, stop, timer) for the whole app.
@@ -58,6 +60,7 @@ class AppServices {
       reports: SupabaseReportRepository(client),
       emergencyContacts: SupabaseEmergencyContactRepository(client),
       trustedContacts: SupabaseTrustedContactRepository(client),
+      staffReports: SupabaseStaffReportRepository(client),
       locationShares: shares,
       sharing: sharing,
     );

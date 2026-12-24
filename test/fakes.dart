@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart' show addTearDown;
 import 'package:safelygo/data/models.dart';
@@ -94,6 +95,7 @@ class FakeReports implements ReportRepository {
   FakeReports([List<Report> initial = const []]) : _current = initial;
 
   List<Report> _current;
+  List<Report> get current => _current;
   final _controller = StreamController<List<Report>>.broadcast();
   final submitted = <NewReport>[];
   Object? submitError;
@@ -238,6 +240,39 @@ class FakeTracker implements PositionTracker {
   Stream<GeoFix> fixes() => controller.stream;
 }
 
+/// Stands in for the staff-only calls. Changing a status also updates the
+/// fake report list, like the real database would.
+class FakeStaffReports implements StaffReportRepository {
+  FakeStaffReports(this.reports, [Map<String, ReportDetails>? details]) : details = details ?? {};
+
+  final FakeReports reports;
+  final Map<String, ReportDetails> details;
+  final calls = <String>[];
+  Object? statusError;
+  Uint8List? photo;
+
+  @override
+  Future<Map<String, ReportDetails>> loadAllDetails() async => {...details};
+
+  @override
+  Future<void> setStatus(String reportId, ReportStatus status) async {
+    calls.add('status:$reportId:${status.dbValue}');
+    if (statusError != null) throw statusError!;
+    reports.push([
+      for (final r in reports.current)
+        r.id == reportId
+            ? Report(id: r.id, category: r.category, placeId: r.placeId, status: status, createdAt: r.createdAt)
+            : r,
+    ]);
+  }
+
+  @override
+  Future<Uint8List?> downloadPhoto(String path) async {
+    calls.add('photo:$path');
+    return photo;
+  }
+}
+
 const testPerson = ContactLink(
   id: 'l1',
   personId: 'u2',
@@ -257,8 +292,10 @@ AppServices buildServices({
   FakeTrustedContacts? trusted,
   FakeLocationShares? shares,
   FakeTracker? tracker,
+  FakeStaffReports? staff,
 }) {
   final fakeShares = shares ?? FakeLocationShares();
+  final fakeReports = reports ?? FakeReports();
   final sharing = SharingController(
     repository: fakeShares,
     tracker: tracker ?? FakeTracker(),
@@ -270,9 +307,10 @@ AppServices buildServices({
     auth: auth ?? FakeAuth(status: AuthStatus.signedIn),
     profiles: FakeProfiles(profile),
     places: FakePlaces(),
-    reports: reports ?? FakeReports(),
+    reports: fakeReports,
     emergencyContacts: FakeEmergencyContacts(emergencyContacts ?? testEmergencyContacts),
     trustedContacts: trusted ?? FakeTrustedContacts([testPerson]),
+    staffReports: staff ?? FakeStaffReports(fakeReports),
     locationShares: fakeShares,
     sharing: sharing,
     pickPhoto: (source) async => photo,

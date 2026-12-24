@@ -107,6 +107,8 @@ BPA AI Usage and Documentation Form.
 - `lib/services/sharing_controller.dart` runs MY location share for the whole app
   (timer, Live/Demo, stop on log out). Real GPS is converted in
   `lib/data/position_tracker.dart` and never leaves the phone.
+- `lib/screens/security/staff_board.dart` = the staff admin panel (only shown when the
+  profile role is `staff`; the database is what really enforces it).
 - `supabase/functions/notify-contacts/` = push notification function (logic tested
   with `node --test`, the Firebase part not yet run).
 - Run the app: `flutter run --dart-define-from-file=.env` (`.env` needs

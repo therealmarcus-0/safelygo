@@ -67,7 +67,7 @@ void main() {
       buildServices(profile: const Profile(id: 's1', fullName: 'Carol Cruz', role: 'staff')),
     );
     expect(find.text('Call Campus Safety Dispatch'), findsNothing);
-    expect(find.textContaining('Staff report board'), findsOneWidget);
+    expect(find.textContaining('New ('), findsOneWidget); // the staff board's tabs
   });
 
   testWidgets('an empty directory says so instead of crashing', (tester) async {

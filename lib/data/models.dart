@@ -249,3 +249,25 @@ class LocationShare {
         expiresAt: DateTime.parse(m['expires_at'] as String).toLocal(),
       );
 }
+
+// ------------------------------------------------------------------ staff
+
+/// The PRIVATE half of a report. Only the sender and staff can ever read it
+/// (the database enforces that; see supabase/migrations).
+class ReportDetails {
+  const ReportDetails({
+    required this.reportId,
+    required this.reporterId,
+    required this.reporterName,
+    required this.description,
+    required this.occurredAt,
+    this.photoPath,
+  });
+
+  final String reportId;
+  final String? reporterId; // null if that account was deleted
+  final String reporterName;
+  final String description;
+  final DateTime occurredAt;
+  final String? photoPath;
+}

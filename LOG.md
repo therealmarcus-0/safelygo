@@ -115,3 +115,33 @@
 - A contact's pin can lag up to 30 s after they are removed.
 - Push needs Firebase (you), then the app code (me).
 
+## 2026-12-24: build step 7 (staff admin panel)
+
+**Built**
+- Staff see a different Security tab: three tabs (New / In Progress / Resolved,
+  with counts). Each card shows category, building, time, who sent it, what they
+  wrote, and a photo marker. Tapping opens the full report with the photo and a
+  New / In Progress / Resolved switch. The board and the Map follow live.
+- Students never get this screen, and the database independently refuses their
+  queries (private details come back empty; status updates change nothing).
+
+**How it was checked**
+- `flutter analyze` clean; `flutter test` 110 pass; Android debug APK builds.
+- Removing the "is this person staff?" check makes the "students never get the
+  staff board" test fail, as it should. Staff-only reading and status changes are
+  also covered by the database tests (126 checks, unchanged this step).
+- Not independently reviewed by the Opus reviewer: no database changes, and
+  the screen only calls things the database already restricts.
+- NOT checked: on a real phone with a real staff account.
+
+**What broke**
+- The board listened to the same live stream twice, which a stream usually does
+  not allow (found by tests; now one subscription).
+
+**Where things stand against the 8 required features**
+1 database, 2 sign-up and recovery, 3 reports, 4 emergency directory, 5 location
+sharing, 6 live campus map, 7 admin panel: built and tested here, not yet tried
+on a phone. 8 (the required API): the push notification function is written but
+NOT finished: it needs your Firebase project, then the app code (SETUP.md, 6).
+Until that works, required feature 8 is not met.
+

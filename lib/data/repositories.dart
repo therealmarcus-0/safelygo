@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'models.dart';
 
 // These are the "what the app needs from the database" lists. The screens only
@@ -61,4 +63,17 @@ abstract class LocationShareRepository {
 
   /// Shares from my accepted contacts that are still running, kept up to date.
   Stream<List<LocationShare>> watchOthers();
+}
+
+/// What campus safety staff can do beyond what students can. Students' calls
+/// to any of these are refused by the database, not just hidden in the app.
+abstract class StaffReportRepository {
+  /// The private details (who sent it, description, photo) of every report.
+  Future<Map<String, ReportDetails>> loadAllDetails();
+
+  /// Moves a report to a new status. Throws [FriendlyException] if refused.
+  Future<void> setStatus(String reportId, ReportStatus status);
+
+  /// The photo's bytes, or null if there is none.
+  Future<Uint8List?> downloadPhoto(String path);
 }

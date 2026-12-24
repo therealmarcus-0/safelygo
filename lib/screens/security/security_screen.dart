@@ -4,12 +4,13 @@ import '../../data/models.dart';
 import '../../services/app_services.dart';
 import 'emergency_directory.dart';
 import 'sharing_card.dart';
+import 'staff_board.dart';
 import 'trusted_contacts_card.dart';
 
 /// Screen 4. It changes depending on who is logged in:
 ///  students: call buttons, emergency directory, (later) trusted contacts and
 ///            location sharing
-///  staff:    the report board with full details (admin panel, build step 7)
+///  staff:    the report board with full details (the admin panel)
 class SecurityScreen extends StatefulWidget {
   const SecurityScreen({super.key, required this.services});
   final AppServices services;
@@ -47,15 +48,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
           }
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
 
-          if (snapshot.data!.isStaff) {
-            // Built in step 7 (admin panel).
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text('Staff report board arrives in build step 7.', textAlign: TextAlign.center),
-              ),
-            );
-          }
+          if (snapshot.data!.isStaff) return StaffBoard(services: widget.services);
           return _StudentSecurity(services: widget.services);
         },
       ),

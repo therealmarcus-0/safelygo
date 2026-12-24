@@ -159,3 +159,10 @@ Call them **A** (you) and **B**.
 
 Anything that looks wrong: tell me exactly what you tapped and what you saw.
 
+### Step 7 checks (staff panel)
+10. Make your own account staff (section 4). Log out and back in. Security tab now
+    shows **New / In Progress / Resolved** tabs. Open a report: you see who sent it,
+    what they wrote, the photo, and a status switch. Tap **In Progress**; the report
+    moves tabs and its map pin keeps updating. Log in as a student: they see the
+    normal Security screen, never this one.
+
