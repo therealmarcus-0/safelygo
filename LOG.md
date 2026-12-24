@@ -145,3 +145,42 @@ on a phone. 8 (the required API): the push notification function is written but
 NOT finished: it needs your Firebase project, then the app code (SETUP.md, 6).
 Until that works, required feature 8 is not met.
 
+## 2026-12-24: visual refresh, preview mode, public repo
+
+**Why:** Marcus's first look at the preview felt "janky" (map, overall look, layout
+in a wide window).
+
+**Built / changed**
+- **Dev tools (never shipped):** `tool/preview_main.dart` runs the real screens on
+  sample data (`flutter run -d linux -t tool/preview_main.dart`);
+  `tool/snapshots_test.dart` draws screens to pictures in `build/snapshots/` with
+  real fonts, so the look can be checked without a phone.
+- **Map redrawn:** per-building colors, shadows, roofs, lit windows, doors, a
+  chapel steeple, a dish on Data Sciences, stone paths with edges, a dashed road,
+  a pond, flower beds, shaded trees, a campus wall, name labels on dark pills, and
+  grass that fills the whole screen (no empty bands). The mode switch is now a
+  small pill at the top instead of a card over the buildings.
+- **Theme:** flat bordered cards (the old heavy shadows looked like black outlines),
+  consistent title/body sizes, teal buttons and nav highlight, focus rings on
+  fields, icon section headers on the Security screen, soft glow on the login.
+- **Wide windows:** the app stays phone-shaped (440 px) and centered instead of
+  stretching (`PhoneFrame` in `lib/app.dart`). Phones are unaffected.
+- Public GitHub repo created: https://github.com/therealmarcus-0/safelygo.
+
+**Repository safety steps before going public**
+- Scanned tracked files and the full history for keys: none (the `sb_secret_`
+  matches are only the prefix inside the safety guard and its tests).
+- CLAUDE.md named a real school in the "never reference" rule. At Marcus's choice
+  the line was reworded in every commit (history rewritten before anything was
+  pushed; a local backup branch `backup-before-scrub` still holds the old
+  version and was NOT pushed).
+
+**What broke / found while checking pictures**
+- Buttons' text vanished in renders because I gave them a text style without the
+  font name; fixed by naming Roboto.
+- The old map labels never named a font either.
+
+**Checked:** analyzer clean, 110 tests, a picture of every main screen.
+**NOT checked:** how it feels on a real phone (touch targets, scrolling speed),
+and a real Android screen's proportions.
+

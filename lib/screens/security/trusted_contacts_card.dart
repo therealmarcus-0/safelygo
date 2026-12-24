@@ -97,7 +97,7 @@ class _TrustedContactsCardState extends State<TrustedContactsCard> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Trusted contacts', style: Theme.of(context).textTheme.titleMedium),
+                const SectionHeader(icon: Icons.group_outlined, title: 'Trusted contacts'),
                 const SizedBox(height: 4),
                 const Text(
                   'Add people you trust. They only see your location while you are sharing, '

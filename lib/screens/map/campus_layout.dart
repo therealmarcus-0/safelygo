@@ -47,8 +47,16 @@ const campusPaths = <List<Offset>>[
 const campusTrees = <Offset>[
   Offset(0.08, 0.12), Offset(0.13, 0.08), Offset(0.34, 0.14), Offset(0.40, 0.20),
   Offset(0.62, 0.12), Offset(0.92, 0.10), Offset(0.07, 0.55), Offset(0.12, 0.62),
-  Offset(0.10, 0.80), Offset(0.20, 0.88), Offset(0.92, 0.52), Offset(0.93, 0.90),
+  Offset(0.20, 0.90), Offset(0.92, 0.52), Offset(0.93, 0.90),
   Offset(0.64, 0.90), Offset(0.30, 0.52),
+];
+
+/// A pond in the south-west corner (decoration): centre and size in map units.
+const campusPond = Rect.fromLTWH(0.08, 0.70, 0.16, 0.09);
+
+/// Little flower beds (decoration): centre of each bed.
+const campusFlowerBeds = <Offset>[
+  Offset(0.42, 0.93), Offset(0.58, 0.93), Offset(0.32, 0.46), Offset(0.68, 0.58), Offset(0.86, 0.86),
 ];
 
 /// Which building (if any) contains this map point? Used for taps on the map.

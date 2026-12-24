@@ -102,7 +102,7 @@ class _SharingCardState extends State<SharingCard> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Location sharing', style: Theme.of(context).textTheme.titleMedium),
+                const SectionHeader(icon: Icons.share_location, title: 'Location sharing'),
                 const SizedBox(height: 8),
                 if (share == null) _setup(context) else _running(context, share),
                 if (sharing.error != null) ...[const SizedBox(height: 8), ErrorBanner(sharing.error!)],

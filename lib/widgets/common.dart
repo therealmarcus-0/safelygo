@@ -120,3 +120,26 @@ class _PasswordFieldState extends State<PasswordField> {
     );
   }
 }
+
+/// A card heading: a small teal icon and a title.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({super.key, required this.icon, required this.title});
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
+      ),
+      const SizedBox(width: 10),
+      Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+    ]);
+  }
+}

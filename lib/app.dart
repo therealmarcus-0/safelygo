@@ -20,7 +20,44 @@ class SafelyGoApp extends StatelessWidget {
       title: 'SafelyGo',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      builder: (context, child) => PhoneFrame(child: child!),
       home: AuthGate(services: services),
+    );
+  }
+}
+
+/// On a phone this does nothing. In a wide window (desktop or tablet) it keeps
+/// the app phone-shaped and centered, instead of stretching it across the screen.
+class PhoneFrame extends StatelessWidget {
+  const PhoneFrame({super.key, required this.child});
+  final Widget child;
+
+  static const maxWidth = 440.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (media.size.width <= 640) return child;
+    return ColoredBox(
+      color: const Color(0xFF060C16),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Container(
+            width: maxWidth,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: const Color(0x33FFFFFF), width: 1.5),
+            ),
+            // Tell everything inside it is only this big (map, sheets, dialogs).
+            child: MediaQuery(
+              data: media.copyWith(size: Size(maxWidth, media.size.height - 28)),
+              child: child,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

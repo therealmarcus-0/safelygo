@@ -34,41 +34,86 @@ ThemeData buildTheme() {
     error: const Color(0xFFFF6B6B),
   );
 
+  const hairline = Color(0x1FFFFFFF); // thin light outline instead of heavy shadows
+
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.navy,
+    fontFamily: 'Roboto',
+    textTheme: ThemeData(brightness: Brightness.dark).textTheme.copyWith(
+          titleLarge: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          titleMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          titleSmall: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          bodyMedium: const TextStyle(fontSize: 14, height: 1.35),
+        ),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.navy,
       surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      titleTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white),
     ),
-    cardTheme: const CardThemeData(
+    cardTheme: CardThemeData(
       color: AppColors.card,
+      elevation: 0,
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: hairline),
+      ),
     ),
-    navigationBarTheme: const NavigationBarThemeData(
+    listTileTheme: const ListTileThemeData(
+      titleTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white),
+      subtitleTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 13, height: 1.35, color: Color(0xB3FFFFFF)),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.card,
       surfaceTintColor: Colors.transparent,
+      indicatorColor: AppColors.teal.withValues(alpha: 0.22),
+      labelTextStyle: WidgetStateProperty.all(const TextStyle(fontFamily: 'Roboto', fontSize: 12, fontWeight: FontWeight.w600)),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: AppColors.teal,
+      foregroundColor: const Color(0xFF04201C),
+      elevation: 0,
+      focusElevation: 0,
+      hoverElevation: 0,
+      highlightElevation: 0,
+      extendedTextStyle: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700, fontSize: 15),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.card,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
+      fillColor: const Color(0xFF1F3150),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: hairline)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.teal, width: 1.6)),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: const Color(0xFF1F3150),
+      selectedColor: AppColors.teal.withValues(alpha: 0.28),
+      side: const BorderSide(color: hairline),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700, fontSize: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w600, fontSize: 15),
+        side: const BorderSide(color: Color(0x40FFFFFF)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
   );

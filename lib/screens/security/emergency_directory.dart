@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/models.dart';
 import '../../services/app_services.dart';
+import '../../widgets/common.dart';
 
 /// The big call button plus the full directory. All numbers are fake demo
 /// numbers; the dialer opens with the number typed in, and the person still
@@ -75,8 +76,8 @@ class _EmergencyDirectoryState extends State<EmergencyDirectory> {
               style: TextStyle(fontSize: 12, color: Colors.white70),
             ),
             const SizedBox(height: 16),
-            Text('Emergency contacts', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const SectionHeader(icon: Icons.contact_phone_outlined, title: 'Emergency contacts'),
+            const SizedBox(height: 10),
             Card(
               child: Column(
                 children: [

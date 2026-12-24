@@ -61,3 +61,11 @@ location sharing)**
   database rules it relies on were reviewed earlier.
 - What I (Marcus) did: asked the AI to continue through the plan.
 
+**Part 5: visual refresh, preview mode, public repo**
+- Model: Claude Sonnet 5.5 (`claude-sonnet-5-5`). It redrew the map in code,
+  refreshed the theme, built the dev-only preview and screenshot tools, scanned the
+  repo for secrets, rewrote local git history to remove a real school's name from
+  CLAUDE.md (my choice), and created the public GitHub repository at my request.
+- What I (Marcus) did: said the app looked janky (map, overall look, layout in
+  the window), chose to remove the school name from history, and chose a public repo.
+

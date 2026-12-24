@@ -225,9 +225,10 @@ class _MapScreenState extends State<MapScreen> {
             minScale: 1,
             maxScale: 5,
             boundaryMargin: const EdgeInsets.all(120),
-            child: SizedBox(
+            child: Container(
               width: _viewport.width,
               height: _viewport.height,
+              color: MapColors.outside, // grass beyond the campus wall: no empty bands
               child: Center(
                 child: SizedBox(
                   width: canvas.width,
@@ -323,31 +324,37 @@ class _MapScreenState extends State<MapScreen> {
                 child: Chip(label: Text('Could not load reports')),
               ),
             ),
-          if (_highlightId != null && placeById[_highlightId] != null)
-            Align(
-              alignment: Alignment.topCenter,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: InputChip(
-                  avatar: const Icon(Icons.place, size: 18),
-                  label: Text(placeById[_highlightId]!.name),
-                  onDeleted: _resetView,
-                  deleteButtonTooltipMessage: 'Clear and reset the view',
-                ),
+          // Everything that floats at the top, in one tidy column.
+          Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _modeSelector(),
+                  if (_highlightId != null && placeById[_highlightId] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: InputChip(
+                        avatar: const Icon(Icons.place, size: 18),
+                        label: Text(placeById[_highlightId]!.name),
+                        onDeleted: _resetView,
+                        deleteButtonTooltipMessage: 'Clear and reset the view',
+                      ),
+                    ),
+                  if (mine != null && mine.mode == ShareMode.demo)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Chip(
+                        avatar: Icon(Icons.touch_app_outlined, size: 18),
+                        label: Text('DEMO: tap the map to move your pin'),
+                      ),
+                    ),
+                ],
               ),
             ),
-          if (mine != null && mine.mode == ShareMode.demo)
-            const Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: EdgeInsets.all(8),
-                child: Chip(
-                  avatar: Icon(Icons.touch_app_outlined, size: 18),
-                  label: Text('DEMO: tap the map to move your pin'),
-                ),
-              ),
-            ),
-          Align(alignment: Alignment.topRight, child: _modeSelector()),
+          ),
           Align(alignment: Alignment.bottomCenter, child: _searchPanel(places)),
         ],
       );
@@ -378,41 +385,38 @@ class _MapScreenState extends State<MapScreen> {
       return Tooltip(
         message: '$label mode',
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(20),
           onTap: () => setState(() => _mode = mode),
           child: Container(
-            width: 52,
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: selected ? AppColors.teal.withValues(alpha: 0.2) : null,
-              borderRadius: BorderRadius.circular(12),
-              border: selected ? Border.all(color: AppColors.teal) : null,
+              color: selected ? AppColors.teal.withValues(alpha: 0.22) : null,
+              borderRadius: BorderRadius.circular(20),
+              border: selected ? Border.all(color: AppColors.teal) : Border.all(color: Colors.transparent),
             ),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, color: selected ? AppColors.teal : null),
-              Text(label, style: const TextStyle(fontSize: 10)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 18, color: selected ? AppColors.teal : null),
+              const SizedBox(width: 6),
+              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: selected ? AppColors.teal : null)),
             ]),
           ),
         ),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, right: 8),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            button(MapMode.normal, Icons.map_outlined, 'Normal'),
-            button(MapMode.security, Icons.shield_outlined, 'Security'),
-            IconButton(
-              tooltip: 'Reset view',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.center_focus_strong_outlined),
-              onPressed: _resetView,
-            ),
-          ]),
-        ),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          button(MapMode.normal, Icons.map_outlined, 'Normal'),
+          button(MapMode.security, Icons.shield_outlined, 'Security'),
+          IconButton(
+            tooltip: 'Reset view',
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.center_focus_strong_outlined),
+            onPressed: _resetView,
+          ),
+        ]),
       ),
     );
   }
@@ -602,8 +606,9 @@ class _PinMarker extends StatelessWidget {
           decoration: BoxDecoration(
             color: color,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
+            border: Border.all(color: Colors.white, width: 2.5),
             boxShadow: [
+              const BoxShadow(color: Color(0x80000000), blurRadius: 5, offset: Offset(0, 2)),
               if (security && !resolved) BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 12, spreadRadius: 3),
             ],
           ),
