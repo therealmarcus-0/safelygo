@@ -92,3 +92,18 @@ BPA AI Usage and Documentation Form.
 6. Location sharing with trusted contacts
 7. Admin panel
 8. Polish and demo video
+
+## Code layout and checks
+
+- `lib/main.dart` starts the app (refuses to start with a missing, wrong, or
+  secret Supabase key; see `lib/config.dart`). `lib/app.dart` has `AuthGate`
+  (login vs app).
+- `lib/data/` = models and repositories. Screens only talk to the abstract
+  repositories in `repositories.dart`; `supabase_repositories.dart` is the real
+  version. Tests swap in fakes (`test/fakes.dart`).
+- `lib/screens/` = one folder per area (`auth/`, `reports/`, ...).
+- Run the app: `flutter run --dart-define-from-file=.env` (`.env` needs
+  SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, see `.env.example`).
+- Checks before any commit: `flutter analyze`, `flutter test`, and, if
+  `supabase/` changed, `bash supabase/tests/run_local_tests.sh` (needs podman).
+- Database setup steps for Marcus: `supabase/SETUP.md`.
