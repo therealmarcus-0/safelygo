@@ -1,7 +1,7 @@
 # SafelyGo: Plan
 
-My design decisions, from my paper sketch. Anything under "Still to decide" is
-not settled: ask me, do not guess.
+My design decisions, from my paper sketch. Anything not listed under
+"Decisions" is not settled: ask me, do not guess.
 
 ## Campus
 
@@ -29,7 +29,8 @@ Everyone signs up as a student. Only I can make someone staff, from Supabase.
 - Privacy policy and terms links at the bottom
 
 **2. Map**
-- Fully illustrated campus map, like a video game map: buildings, roads, paths
+- Campus map, like a video game map: buildings, roads, paths. Drawn in code
+  first; my own illustration goes underneath in polish week (see Decisions, 7)
 - Pins where reports happened. Tap one to see its category and status
 - Search bar at the bottom that expands when tapped and finds buildings
 - Mode selector on the side with Normal and Security modes. Security mode
