@@ -119,3 +119,186 @@ class SupabaseReportRepository implements ReportRepository {
     return 'The report could not be sent. Please try again.';
   }
 }
+
+class SupabaseEmergencyContactRepository implements EmergencyContactRepository {
+  SupabaseEmergencyContactRepository(this._db);
+  final SupabaseClient _db;
+
+  @override
+  Future<List<EmergencyContact>> list() async {
+    try {
+      final rows = await _db.from('emergency_contacts').select().order('sort_order');
+      return rows.map<EmergencyContact>(EmergencyContact.fromMap).toList();
+    } catch (_) {
+      throw const FriendlyException('Could not load the emergency contacts.');
+    }
+  }
+}
+
+class SupabaseTrustedContactRepository implements TrustedContactRepository {
+  SupabaseTrustedContactRepository(this._db);
+  final SupabaseClient _db;
+
+  String? get _me => _db.auth.currentUser?.id;
+
+  @override
+  Future<List<ContactLink>> list() async {
+    try {
+      final me = _me;
+      if (me == null) throw const FriendlyException('You are not signed in.');
+      // The database only returns rows I am allowed to see.
+      final rows = await _db.from('trusted_contacts').select();
+      final otherIds = <String>{
+        for (final r in rows) (r['owner_id'] == me ? r['contact_id'] : r['owner_id']) as String,
+      };
+      final names = <String, String>{};
+      if (otherIds.isNotEmpty) {
+        final people = await _db.from('profiles').select('id, full_name').inFilter('id', otherIds.toList());
+        for (final p in people) {
+          names[p['id'] as String] = (p['full_name'] as String?) ?? '';
+        }
+      }
+      return [
+        for (final r in rows)
+          () {
+            final iOwn = r['owner_id'] == me;
+            final other = (iOwn ? r['contact_id'] : r['owner_id']) as String;
+            final name = names[other] ?? '';
+            return ContactLink(
+              id: r['id'] as String,
+              personId: other,
+              personName: name.isEmpty ? 'A SafelyGo user' : name,
+              direction: iOwn ? ContactDirection.iShareWithThem : ContactDirection.theyShareWithMe,
+              accepted: r['status'] == 'accepted',
+            );
+          }(),
+      ];
+    } on FriendlyException {
+      rethrow;
+    } catch (_) {
+      throw const FriendlyException('Could not load your trusted contacts.');
+    }
+  }
+
+  @override
+  Future<String> request(String email) async {
+    try {
+      final reply = await _db.rpc('request_trusted_contact', params: {'p_email': email});
+      return reply as String;
+    } on PostgrestException catch (e) {
+      const known = ['Enter a valid email', 'Too many requests'];
+      for (final k in known) {
+        if (e.message.startsWith(k)) throw FriendlyException(e.message);
+      }
+      throw const FriendlyException('Could not send the request. Please try again.');
+    } catch (_) {
+      throw const FriendlyException('Could not reach the server. Check your connection and try again.');
+    }
+  }
+
+  @override
+  Future<void> accept(String linkId) async {
+    try {
+      final changed = await _db.from('trusted_contacts').update({'status': 'accepted'}).eq('id', linkId).select();
+      if (changed.isEmpty) throw const FriendlyException('That request is no longer there.');
+    } on FriendlyException {
+      rethrow;
+    } catch (_) {
+      throw const FriendlyException('Could not accept the request. Please try again.');
+    }
+  }
+
+  @override
+  Future<void> remove(String linkId) async {
+    try {
+      await _db.from('trusted_contacts').delete().eq('id', linkId);
+    } catch (_) {
+      throw const FriendlyException('Could not remove that contact. Please try again.');
+    }
+  }
+}
+
+class SupabaseLocationShareRepository implements LocationShareRepository {
+  SupabaseLocationShareRepository(this._db);
+  final SupabaseClient _db;
+
+  String? get _me => _db.auth.currentUser?.id;
+
+  @override
+  Future<LocationShare?> loadMine() async {
+    try {
+      final me = _me;
+      if (me == null) return null;
+      final row = await _db.from('location_shares').select().eq('owner_id', me).maybeSingle();
+      if (row == null) return null;
+      final share = LocationShare.fromMap(row);
+      if (share.isActive(DateTime.now())) return share;
+      // Expired by this phone's clock but still on the server (the clocks
+      // disagree): remove it so contacts do not keep seeing it.
+      try {
+        await _db.from('location_shares').delete().eq('owner_id', me);
+      } catch (_) {}
+      return null;
+    } catch (_) {
+      return null; // not sharing, as far as we can tell
+    }
+  }
+
+  @override
+  Future<LocationShare> start({
+    required int minutes,
+    required double x,
+    required double y,
+    required ShareMode mode,
+    required bool untilArrive,
+  }) async {
+    try {
+      await _db.rpc('start_location_sharing', params: {
+        'p_minutes': minutes,
+        'p_x': x,
+        'p_y': y,
+        'p_mode': mode.dbValue,
+        'p_until_arrive': untilArrive,
+      });
+      // Read the row back so the end time is the SERVER's, not a guess.
+      final row = await _db.from('location_shares').select().eq('owner_id', _me!).single();
+      return LocationShare.fromMap(row);
+    } on PostgrestException {
+      throw const FriendlyException('Could not start sharing. Please try again.');
+    } catch (_) {
+      throw const FriendlyException('Could not reach the server. Check your connection and try again.');
+    }
+  }
+
+  @override
+  Future<void> updatePosition(double x, double y) async {
+    try {
+      final changed = await _db.from('location_shares').update({'x': x, 'y': y}).eq('owner_id', _me!).select();
+      if (changed.isEmpty) throw const FriendlyException('Sharing has already ended.');
+    } on FriendlyException {
+      rethrow;
+    } catch (_) {
+      throw const FriendlyException('Could not update your position.');
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    try {
+      await _db.from('location_shares').delete().eq('owner_id', _me!);
+    } catch (_) {
+      throw const FriendlyException('Could not stop sharing on the server. Check your connection.');
+    }
+  }
+
+  @override
+  Stream<List<LocationShare>> watchOthers() {
+    return _db.from('location_shares').stream(primaryKey: ['id']).map((rows) {
+      final now = DateTime.now();
+      return rows
+          .map(LocationShare.fromMap)
+          .where((s) => s.ownerId != _me && s.isActive(now))
+          .toList();
+    });
+  }
+}

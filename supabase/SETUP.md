@@ -89,3 +89,73 @@ flutter run --dart-define-from-file=.env
 ```
 
 (Add `-d <device>` to pick a phone. `flutter devices` lists them.)
+
+## 6. Push notifications (build step 6c): needs you
+
+The app already shares locations and the contacts see them. The last piece is the
+phone notification "Alice started sharing their location". It needs a free
+Firebase project, which only you can create:
+
+1. Go to the Firebase console, **Add project** (no billing card needed for
+   Cloud Messaging; turn Google Analytics off to keep it simple).
+2. **Add app > Android**. Package name: the `applicationId` in
+   `android/app/build.gradle.kts` (tell me if you cannot find it).
+3. Download `google-services.json` and put it in `android/app/`.
+   **Do not commit it** (ask me to add it to `.gitignore`).
+4. **Project settings > Service accounts > Generate new private key.** This
+   downloads a JSON file. It is a secret: never commit it, never put it in the
+   app. It only goes into a Supabase secret (next step).
+5. Tell me when 1 to 3 are done and I will add the Firebase packages
+   (`firebase_core`, `firebase_messaging`) and the app code. I will ask before
+   adding them.
+
+Server side (can be done now; needs the Supabase CLI, or the dashboard's
+Edge Functions editor): the function lives in
+`supabase/functions/notify-contacts/`.
+
+- Secrets to set (dashboard > Edge Functions > Secrets):
+  `FIREBASE_SERVICE_ACCOUNT` (the whole JSON from step 4) and `WEBHOOK_SECRET`
+  (any long random text you make up).
+- Deploy the function, then create a **Database Webhook**: Database > Webhooks >
+  new, table `location_shares`, event **Insert** only, type "Supabase Edge
+  Function", function `notify-contacts`, and an HTTP header
+  `x-webhook-secret` with the same value as `WEBHOOK_SECRET`.
+
+The function's logic is tested (`node --test supabase/functions/notify-contacts/logic.test.ts`),
+but the part that talks to Firebase has **never been run**. We will test it
+together once the Firebase project exists.
+
+## 7. What to tap to test everything built so far
+
+You need two accounts to test sharing. Easiest: create a second account on a
+second phone or the Android emulator (or log out and use another email).
+Call them **A** (you) and **B**.
+
+1. **Sign up / in.** Open the app > Create account > name, email, password (8+).
+   You land on the Map tab. Log out (Settings > Log out), log back in.
+2. **Report.** Reports tab > Submit a report > pick category + building, type a
+   description, optionally add a photo > Send report. You see "Report sent" and a
+   card in the **New** column. On the Map tab a red pin appears at that building.
+3. **Privacy.** Log in as B: B sees the same card (category, building, status) but
+   nothing about who sent it. (Staff will see more in step 7.)
+4. **Map.** Tap the pin: category + status. Tap a building: its name and open
+   reports. Search bar at the bottom > type "lib" > tap Library: it zooms and
+   rings it. Right side: tap **Security**: blue light phones and the safety office
+   appear, resolved reports show faded.
+5. **Emergency directory.** Security tab: tap the red button: your phone's
+   dialer opens with 555-0100 typed in (do not press call, it is a fake number).
+6. **Trusted contact.** As A, Security tab > "Their student email" = B's email >
+   Add. You see the same neutral message for any email. Log in as B: Security tab
+   > "Requests for you" shows A > Accept.
+7. **Sharing (Demo).** As A: Location sharing > Demo > pick your building > 15 min >
+   Start sharing. It says ON with a countdown. Map tab: tap elsewhere, your pin
+   moves. Hold the pin and drag it. As B, the Map tab shows A's pin labelled
+   "(DEMO)".
+8. **Stop / expire / log out.** A taps Stop sharing: B's pin disappears. Start
+   again and log A out: B's pin disappears too.
+9. **Live mode** (real phone only): choose Live > start. Allow location when
+   asked. Walk about 20 m: the pin moves a little on the map. Deny the permission
+   instead: sharing does NOT start and you get a message.
+
+Anything that looks wrong: tell me exactly what you tapped and what you saw.
+

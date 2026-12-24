@@ -17,7 +17,37 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late Future<Profile> _profile = widget.services.profiles.loadMine();
 
-  void _retry() => setState(() => _profile = widget.services.profiles.loadMine());
+  void _retry() => setState(() {
+      _profile = widget.services.profiles.loadMine();
+    });
+
+  Future<void> _logOut() async {
+    final sharing = widget.services.sharing;
+    // Stop sharing FIRST: once signed out, the app can no longer ask the
+    // server to delete the share.
+    await sharing.stop();
+    if (sharing.isSharing) {
+      // The server could not be reached, so contacts may still see you.
+      if (!mounted) return;
+      final goAnyway = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Could not stop sharing'),
+          content: const Text(
+            'Your location may still be visible to your trusted contacts until the timer ends. '
+            'Check your connection and try again, or log out anyway.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Stay logged in')),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Log out anyway')),
+          ],
+        ),
+      );
+      if (goAnyway != true) return;
+      sharing.reset();
+    }
+    await widget.services.auth.signOut();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +104,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           OutlinedButton.icon(
             icon: const Icon(Icons.logout),
             label: const Text('Log out'),
-            onPressed: () => widget.services.auth.signOut(),
+            onPressed: _logOut,
           ),
         ],
       ),

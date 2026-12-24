@@ -1,0 +1,125 @@
+import 'dart:math';
+import 'dart:ui';
+
+import '../../data/models.dart';
+
+// The shapes of Scholars University. Everything here is in "map units":
+// x and y from 0 to 1, with (0,0) at the top-left, the same units the
+// `places` table uses. In polish week, a hand-drawn illustration goes
+// underneath at the same size and none of these positions need to change.
+
+/// Width divided by height of the map drawing (a little taller than wide).
+const mapAspectRatio = 0.8;
+
+/// How big each building is, in map units. Buildings not listed use the default.
+const _buildingSizes = <String, Size>{
+  'admissions': Size(0.18, 0.09),
+  'chapel': Size(0.14, 0.12),
+  'library': Size(0.20, 0.14),
+  'data_sciences': Size(0.18, 0.14),
+  'dorms': Size(0.20, 0.16),
+};
+const _defaultBuildingSize = Size(0.12, 0.10);
+
+/// The footprint of a building on the map.
+Rect buildingRect(Place place) {
+  final size = _buildingSizes[place.id] ?? _defaultBuildingSize;
+  return Rect.fromCenter(center: Offset(place.x, place.y), width: size.width, height: size.height);
+}
+
+/// Roads and paths as lines through map points. Drawn under the buildings.
+const campusPaths = <List<Offset>>[
+  // Main gate up to the library door
+  [Offset(0.50, 1.00), Offset(0.50, 0.57)],
+  // The loop path around the main quad
+  [Offset(0.26, 0.40), Offset(0.74, 0.40), Offset(0.74, 0.64), Offset(0.26, 0.64), Offset(0.26, 0.40)],
+  // To the chapel
+  [Offset(0.26, 0.40), Offset(0.20, 0.40), Offset(0.20, 0.36)],
+  // To the data sciences building
+  [Offset(0.74, 0.40), Offset(0.80, 0.40), Offset(0.80, 0.35)],
+  // The dorm path (passes a blue light phone)
+  [Offset(0.50, 0.60), Offset(0.78, 0.60), Offset(0.78, 0.64)],
+  // To the campus safety office
+  [Offset(0.50, 0.76), Offset(0.42, 0.76)],
+];
+
+/// Decoration only: little round trees.
+const campusTrees = <Offset>[
+  Offset(0.08, 0.12), Offset(0.13, 0.08), Offset(0.34, 0.14), Offset(0.40, 0.20),
+  Offset(0.62, 0.12), Offset(0.92, 0.10), Offset(0.07, 0.55), Offset(0.12, 0.62),
+  Offset(0.10, 0.80), Offset(0.20, 0.88), Offset(0.92, 0.52), Offset(0.93, 0.90),
+  Offset(0.64, 0.90), Offset(0.30, 0.52),
+];
+
+/// Which building (if any) contains this map point? Used for taps on the map.
+Place? buildingAt(Offset point, Iterable<Place> places) {
+  for (final place in places) {
+    if (place.isBuilding && buildingRect(place).contains(point)) return place;
+  }
+  return null;
+}
+
+// ----------------------------------------------------------------- pins
+
+/// One marker to draw on the map: a single report, or "+N more".
+class MapPin {
+  const MapPin({required this.position, required this.place, this.report, this.overflow = 0});
+
+  final Offset position; // map units
+  final Place place;
+  final Report? report; // null for the "+N" pin
+  final int overflow; // how many reports the "+N" pin stands for
+
+  bool get isOverflow => report == null;
+}
+
+const maxPinsPerBuilding = 6;
+const _pinRingRadius = 0.09;
+
+/// Turns reports into pins, grouped by building, in a ring around each one.
+/// Resolved reports are left out unless [includeResolved] is true.
+/// With more than 6 reports in one building, the first 5 get pins and the
+/// 6th pin says "+N" (N = all the rest).
+List<MapPin> layoutPins(
+  List<Report> reports,
+  Map<String, Place> places, {
+  required bool includeResolved,
+}) {
+  final byPlace = <String, List<Report>>{};
+  for (final r in reports) {
+    if (!includeResolved && r.status == ReportStatus.resolved) continue;
+    if (!places.containsKey(r.placeId)) continue; // unknown building: nowhere to draw
+    byPlace.putIfAbsent(r.placeId, () => []).add(r);
+  }
+
+  final pins = <MapPin>[];
+  for (final entry in byPlace.entries) {
+    final place = places[entry.key]!;
+    final list = entry.value
+      // Most urgent first (New, then In Progress, then Resolved), newest first.
+      ..sort((a, b) {
+        final byStatus = a.status.index.compareTo(b.status.index);
+        return byStatus != 0 ? byStatus : b.createdAt.compareTo(a.createdAt);
+      });
+
+    final shown = list.length <= maxPinsPerBuilding ? list.length : maxPinsPerBuilding - 1;
+    final slots = list.length <= maxPinsPerBuilding ? list.length : maxPinsPerBuilding;
+    for (var i = 0; i < slots; i++) {
+      final position = _ringPosition(place, i, slots);
+      if (i < shown) {
+        pins.add(MapPin(position: position, place: place, report: list[i]));
+      } else {
+        pins.add(MapPin(position: position, place: place, overflow: list.length - shown));
+      }
+    }
+  }
+  return pins;
+}
+
+Offset _ringPosition(Place place, int index, int count) {
+  // Start at the top of the ring and go clockwise.
+  final angle = -pi / 2 + index * 2 * pi / count;
+  final x = place.x + cos(angle) * _pinRingRadius;
+  final y = place.y + sin(angle) * _pinRingRadius * 1.1;
+  return Offset(x.clamp(0.04, 0.96), y.clamp(0.04, 0.96));
+}

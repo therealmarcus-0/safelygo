@@ -22,3 +22,43 @@ abstract class ReportRepository {
   /// [FriendlyException] with a message that is safe to show.
   Future<void> submit(NewReport report);
 }
+
+abstract class EmergencyContactRepository {
+  /// The emergency directory in display order.
+  Future<List<EmergencyContact>> list();
+}
+
+abstract class TrustedContactRepository {
+  /// Requests sent to me, people I share with, and people sharing with me.
+  Future<List<ContactLink>> list();
+
+  /// Asks the person with this email to be a trusted contact. The reply is the
+  /// same whether or not the email has an account.
+  Future<String> request(String email);
+
+  Future<void> accept(String linkId);
+
+  /// Declines a request, or removes an accepted link.
+  Future<void> remove(String linkId);
+}
+
+abstract class LocationShareRepository {
+  /// My own running share, or null if I am not sharing.
+  Future<LocationShare?> loadMine();
+
+  /// Starts sharing. The server decides the end time from [minutes].
+  Future<LocationShare> start({
+    required int minutes,
+    required double x,
+    required double y,
+    required ShareMode mode,
+    required bool untilArrive,
+  });
+
+  Future<void> updatePosition(double x, double y);
+
+  Future<void> stop();
+
+  /// Shares from my accepted contacts that are still running, kept up to date.
+  Stream<List<LocationShare>> watchOthers();
+}

@@ -44,6 +44,7 @@ class Place {
     required this.kind,
     required this.x,
     required this.y,
+    this.description = '',
   });
 
   final String id;
@@ -51,6 +52,7 @@ class Place {
   final String kind; // 'building' or 'safety_spot'
   final double x;
   final double y;
+  final String description;
 
   bool get isBuilding => kind == 'building';
 
@@ -60,6 +62,7 @@ class Place {
         kind: m['kind'] as String,
         x: (m['x'] as num).toDouble(),
         y: (m['y'] as num).toDouble(),
+        description: (m['description'] as String?) ?? '',
       );
 }
 
@@ -138,4 +141,111 @@ class FriendlyException implements Exception {
   final String message;
   @override
   String toString() => message;
+}
+
+/// One line of the emergency contact directory. All numbers are fake.
+class EmergencyContact {
+  const EmergencyContact({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.phone,
+  });
+
+  final int id;
+  final String name;
+  final String description;
+  final String phone;
+
+  factory EmergencyContact.fromMap(Map<String, dynamic> m) => EmergencyContact(
+        id: (m['id'] as num).toInt(),
+        name: m['name'] as String,
+        description: (m['description'] as String?) ?? '',
+        phone: m['phone'] as String,
+      );
+}
+
+// ------------------------------------------------------------ trusted contacts
+
+enum ContactDirection {
+  /// They asked to share their location with me.
+  theyShareWithMe,
+
+  /// I share my location with them.
+  iShareWithThem,
+}
+
+/// One trusted-contact link, seen from my side.
+class ContactLink {
+  const ContactLink({
+    required this.id,
+    required this.personId,
+    required this.personName,
+    required this.direction,
+    required this.accepted,
+  });
+
+  final String id;
+  final String personId;
+  final String personName;
+  final ContactDirection direction;
+  final bool accepted;
+
+  bool get isIncomingRequest => direction == ContactDirection.theyShareWithMe && !accepted;
+}
+
+// ------------------------------------------------------------ location sharing
+
+enum ShareMode {
+  live('live', 'Live'),
+  demo('demo', 'Demo');
+
+  const ShareMode(this.dbValue, this.label);
+  final String dbValue;
+  final String label;
+
+  static ShareMode fromDb(String value) => values.firstWhere((m) => m.dbValue == value, orElse: () => demo);
+}
+
+/// A shared position on the campus drawing (map units 0 to 1, never real GPS).
+class LocationShare {
+  const LocationShare({
+    required this.id,
+    required this.ownerId,
+    required this.x,
+    required this.y,
+    required this.mode,
+    required this.untilArrive,
+    required this.expiresAt,
+  });
+
+  final String id;
+  final String ownerId;
+  final double x;
+  final double y;
+  final ShareMode mode;
+  final bool untilArrive;
+  final DateTime expiresAt;
+
+  bool isActive(DateTime now) => now.isBefore(expiresAt);
+
+  LocationShare movedTo(double newX, double newY) => LocationShare(
+        id: id,
+        ownerId: ownerId,
+        x: newX,
+        y: newY,
+        mode: mode,
+        untilArrive: untilArrive,
+        expiresAt: expiresAt,
+      );
+
+  factory LocationShare.fromMap(Map<String, dynamic> m) => LocationShare(
+        id: m['id'] as String,
+        ownerId: m['owner_id'] as String,
+        x: (m['x'] as num).toDouble(),
+        y: (m['y'] as num).toDouble(),
+        mode: ShareMode.fromDb(m['mode'] as String),
+        untilArrive: (m['until_arrive'] as bool?) ?? false,
+        expiresAt: DateTime.parse(m['expires_at'] as String).toLocal(),
+      );
 }

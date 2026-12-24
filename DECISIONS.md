@@ -41,3 +41,29 @@ person could accept it months later and then see your pin whenever you share.
 Options: (A) leave it, since it is simple and private; (B) add a "cancel request"
 action that gives the same reply whether or not the email exists; (C) pending
 requests expire after 7 days. Recommended: C (smallest, no new screen).
+
+## 2026-12-24: more defaults Claude chose while building steps 4-6 (change any)
+
+| Choice | Why |
+|---|---|
+| Map is a 4:5 drawing; each report is its own pin in a ring around its building; more than 6 in one building shows a "+N" pin | Matches "pins where reports happened" without piling pins up |
+| Normal mode: open reports only. Security mode: also safety spots, resolved reports (faded), glowing busy buildings | Your plan said Security "highlights reports and safety spots" |
+| Search finds buildings and safety spots | Blue light phones are things people look for |
+| Live mode: the campus drawing stands for 400 m by 500 m; the first GPS fix is pinned to the building you pick | Needed some real-world size; easy to change in `MapProjector` |
+| Live mode works only while the app is open | Background location needs a persistent notification and extra permissions; not worth it for the contest |
+| Demo mode: tap the map to place your pin, or hold the pin and drag | Plain dragging would also pan the map |
+| Sharing needs at least one accepted contact to start | Otherwise "sharing" would feel safe but reach nobody |
+| Pins of a removed contact vanish within 30 s | There is no live event for removals |
+| Stop asks the server first; if offline it stays ON and shows an error | The screen must never say "off" while contacts can still see you |
+| Call buttons only dial 555-01xx, and open the dialer without calling | Hard rule: never a real number |
+| Packages added: `url_launcher`, `geolocator` | Both were in the approved plan |
+
+## Needs your decision (in addition to the pending-request question above)
+
+1. **Firebase for push.** I need you to create a free Firebase project and add
+   `google-services.json` (steps in `supabase/SETUP.md`, section 6). I will not add
+   the Firebase packages until you say go. Also: may I add `google-services.json`
+   and service-account files to `.gitignore`? (I did not change it without asking.)
+2. **Background location** (pin keeps moving when the app is closed): skip, or
+   worth the extra work? Recommended: skip for the contest.
+

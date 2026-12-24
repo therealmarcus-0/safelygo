@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_test/flutter_test.dart' show addTearDown;
 import 'package:safelygo/data/models.dart';
+import 'package:safelygo/data/position_tracker.dart';
 import 'package:safelygo/data/repositories.dart';
 import 'package:safelygo/services/app_services.dart';
 import 'package:safelygo/services/auth_service.dart';
+import 'package:safelygo/services/sharing_controller.dart';
 
 // Fake versions of the services so the tests never touch the internet.
 
@@ -69,14 +72,17 @@ class FakeAuth implements AuthService {
 }
 
 class FakeProfiles implements ProfileRepository {
+  FakeProfiles([Profile? profile]) : _profile = profile ?? const Profile(id: 'u1', fullName: 'Alice Adams', role: 'student');
+  final Profile _profile;
   @override
-  Future<Profile> loadMine() async => const Profile(id: 'u1', fullName: 'Alice Adams', role: 'student');
+  Future<Profile> loadMine() async => _profile;
 }
 
 const testPlaces = [
-  Place(id: 'library', name: 'Library', kind: 'building', x: 0.5, y: 0.5),
+  Place(id: 'library', name: 'Library', kind: 'building', x: 0.5, y: 0.5, description: 'Central library on the main quad'),
   Place(id: 'chapel', name: 'Chapel', kind: 'building', x: 0.2, y: 0.3),
-  Place(id: 'safety_office', name: 'Campus Safety Office', kind: 'safety_spot', x: 0.4, y: 0.8),
+  Place(id: 'safety_office', name: 'Campus Safety Office', kind: 'safety_spot', x: 0.36, y: 0.76, description: 'Staffed day and night'),
+  Place(id: 'blue_light_1', name: 'Blue Light Phone: Quad', kind: 'safety_spot', x: 0.5, y: 0.66, description: 'Emergency call pole'),
 ];
 
 class FakePlaces implements PlaceRepository {
@@ -110,13 +116,170 @@ class FakeReports implements ReportRepository {
   }
 }
 
-AppServices buildServices({FakeAuth? auth, FakeReports? reports, PickedPhoto? photo}) {
+const testEmergencyContacts = [
+  EmergencyContact(id: 1, name: 'Campus Safety Dispatch', description: 'Urgent help, 24 hours', phone: '555-0100'),
+  EmergencyContact(id: 2, name: 'Health Center', description: 'Medical help on campus', phone: '555-0102'),
+];
+
+class FakeEmergencyContacts implements EmergencyContactRepository {
+  FakeEmergencyContacts([this.contacts = testEmergencyContacts]);
+  final List<EmergencyContact> contacts;
+  @override
+  Future<List<EmergencyContact>> list() async => contacts;
+}
+
+class FakeTrustedContacts implements TrustedContactRepository {
+  FakeTrustedContacts([List<ContactLink> links = const []]) : links = [...links];
+
+  final List<ContactLink> links;
+  final calls = <String>[];
+  Object? error;
+  String reply = 'If that email belongs to a SafelyGo account, your request has been sent.';
+
+  @override
+  Future<List<ContactLink>> list() async => [...links];
+
+  @override
+  Future<String> request(String email) async {
+    calls.add('request:$email');
+    if (error != null) throw error!;
+    return reply;
+  }
+
+  @override
+  Future<void> accept(String linkId) async {
+    calls.add('accept:$linkId');
+    final i = links.indexWhere((l) => l.id == linkId);
+    final old = links[i];
+    links[i] = ContactLink(
+        id: old.id, personId: old.personId, personName: old.personName, direction: old.direction, accepted: true);
+  }
+
+  @override
+  Future<void> remove(String linkId) async {
+    calls.add('remove:$linkId');
+    links.removeWhere((l) => l.id == linkId);
+  }
+}
+
+class FakeLocationShares implements LocationShareRepository {
+  LocationShare? mine;
+  final calls = <String>[];
+  Object? startError;
+  Object? updateError;
+  Object? stopError;
+  Completer<void>? startGate; // lets a test hold start() open
+  final _others = StreamController<List<LocationShare>>.broadcast();
+  List<LocationShare> _currentOthers = [];
+
+  void pushOthers(List<LocationShare> shares) {
+    _currentOthers = shares;
+    _others.add(shares);
+  }
+
+  @override
+  Future<LocationShare?> loadMine() async => mine;
+
+  @override
+  Future<LocationShare> start({
+    required int minutes,
+    required double x,
+    required double y,
+    required ShareMode mode,
+    required bool untilArrive,
+  }) async {
+    calls.add('start:$minutes:$mode:$untilArrive');
+    if (startError != null) throw startError!;
+    if (startGate != null) await startGate!.future;
+    return mine = LocationShare(
+      id: 's1',
+      ownerId: 'me',
+      x: x,
+      y: y,
+      mode: mode,
+      untilArrive: untilArrive,
+      expiresAt: DateTime.now().add(Duration(minutes: minutes)),
+    );
+  }
+
+  @override
+  Future<void> updatePosition(double x, double y) async {
+    calls.add('update');
+    if (updateError != null) throw updateError!;
+    mine = mine?.movedTo(x, y);
+  }
+
+  @override
+  Future<void> stop() async {
+    calls.add('stop');
+    if (stopError != null) throw stopError!;
+    mine = null;
+  }
+
+  @override
+  Stream<List<LocationShare>> watchOthers() async* {
+    yield _currentOthers;
+    yield* _others.stream;
+  }
+}
+
+class FakeTracker implements PositionTracker {
+  TrackerStatus status = TrackerStatus.ready;
+  final controller = StreamController<GeoFix>.broadcast();
+  int prepareCalls = 0;
+
+  @override
+  Future<TrackerStatus> prepare() async {
+    prepareCalls++;
+    return status;
+  }
+
+  @override
+  Stream<GeoFix> fixes() => controller.stream;
+}
+
+const testPerson = ContactLink(
+  id: 'l1',
+  personId: 'u2',
+  personName: 'Bob Brown',
+  direction: ContactDirection.iShareWithThem,
+  accepted: true,
+);
+
+AppServices buildServices({
+  FakeAuth? auth,
+  FakeReports? reports,
+  PickedPhoto? photo,
+  Profile? profile,
+  List<EmergencyContact>? emergencyContacts,
+  List<String>? dialed,
+  bool dialSucceeds = true,
+  FakeTrustedContacts? trusted,
+  FakeLocationShares? shares,
+  FakeTracker? tracker,
+}) {
+  final fakeShares = shares ?? FakeLocationShares();
+  final sharing = SharingController(
+    repository: fakeShares,
+    tracker: tracker ?? FakeTracker(),
+    minSecondsBetweenUpdates: 0,
+  );
+  // Stops the controller's timer when the test ends.
+  addTearDown(sharing.dispose);
   return AppServices(
     auth: auth ?? FakeAuth(status: AuthStatus.signedIn),
-    profiles: FakeProfiles(),
+    profiles: FakeProfiles(profile),
     places: FakePlaces(),
     reports: reports ?? FakeReports(),
+    emergencyContacts: FakeEmergencyContacts(emergencyContacts ?? testEmergencyContacts),
+    trustedContacts: trusted ?? FakeTrustedContacts([testPerson]),
+    locationShares: fakeShares,
+    sharing: sharing,
     pickPhoto: (source) async => photo,
+    callNumber: (number) async {
+      dialed?.add(number);
+      return dialSucceeds;
+    },
   );
 }
 

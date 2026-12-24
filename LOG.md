@@ -63,3 +63,55 @@
   registered. That is Supabase's own behavior, separate from the contact lookup.
 - The secret-key check runs when the app starts. A key written into `.env` would
   still be compiled into a built APK, so keep secret keys out of `.env` entirely.
+
+## 2026-12-24: build steps 4-6 (map, emergency directory, sharing)
+
+**Built**
+- Step 4, map: drawn in code (paths, buildings, trees) inside a pan/zoom view.
+  Report pins sit in a ring around their building (max 6, then "+N"). Normal mode
+  shows open reports; Security mode adds safety spots, resolved reports and a glow
+  on busy buildings. Search bar at the bottom expands, finds buildings and safety
+  spots, zooms to the pick. Tap a building or pin for details.
+- Step 5, emergency directory: big call button plus the full list. Only fake
+  555-0100..0199 numbers can be dialed (checked in the app AND the database), and
+  the phone's dialer opens with the number typed in; you still press call.
+  Staff see a placeholder until step 7.
+- Step 6a, trusted contacts: add by email, accept/decline requests, remove.
+- Step 6b, location sharing: Live mode (real movement converted to map
+  positions; the phone's coordinates never leave it) and Demo mode (tap the map
+  or hold-and-drag your pin). Timers 15 min / 30 min / 1 h / 2 h / Until I arrive
+  (max 2 h). Contacts' pins show with their name; demo pins say DEMO.
+  Logging out stops sharing first.
+- Step 6c, push: server function written + logic tested; app side NOT started
+  (needs your Firebase project, see SETUP.md section 6).
+
+**How it was checked**
+- `flutter analyze` clean; `flutter test` 104 pass; database tests 126 pass;
+  `node --test` 5 pass; Android debug APK builds.
+- I rendered the map to an image and looked at it. That found the mode selector
+  would have covered the Data Sciences building (moved to the top-right).
+- Regression tests were checked by removing each fix: all three failed as expected.
+- NOT checked: a real phone (GPS, permission prompts, camera, dialer, how the
+  map feels), the real Supabase project, Realtime, and the push function.
+
+**What broke and how it was fixed**
+- A regex I wrote with an escaped `$` would have rejected every phone number
+  (caught by reading the file after a Python warning, now covered by a test).
+- `setState(() => x = future)` in 5 retry buttons (returns a Future, which
+  Flutter forbids). Found by a test; all 5 fixed.
+- Tests: ambiguous "Security" finder, test timers needing explicit cleanup.
+- Reviewer, blocking: (1) a removed contact's frozen pin stayed on the map
+  (no live event exists for a removed link) -> pins are drawn only for people who
+  are still accepted contacts, re-checked every 30 s; (2) a slow start/load could
+  finish after log out and turn sharing back on -> a generation counter makes late
+  replies give up.
+- Reviewer, smaller, all fixed: Stop now asks the server first and keeps showing
+  ON if it fails (logout then asks "Log out anyway?"); a share that is expired by
+  the phone's clock but still on the server gets deleted; only 404 UNREGISTERED
+  counts as a dead push token (a bad message must not delete everyone's tokens).
+
+**Open / known limits**
+- Live mode only tracks while SafelyGo is open (no background location).
+- A contact's pin can lag up to 30 s after they are removed.
+- Push needs Firebase (you), then the app code (me).
+

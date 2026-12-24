@@ -101,9 +101,17 @@ BPA AI Usage and Documentation Form.
 - `lib/data/` = models and repositories. Screens only talk to the abstract
   repositories in `repositories.dart`; `supabase_repositories.dart` is the real
   version. Tests swap in fakes (`test/fakes.dart`).
-- `lib/screens/` = one folder per area (`auth/`, `reports/`, ...).
+- `lib/screens/` = one folder per area (`auth/`, `reports/`, `map/`, `security/`).
+  The map is drawn in code (`map/campus_layout.dart` has the building shapes and
+  paths; positions are map units 0 to 1, same as the `places` table).
+- `lib/services/sharing_controller.dart` runs MY location share for the whole app
+  (timer, Live/Demo, stop on log out). Real GPS is converted in
+  `lib/data/position_tracker.dart` and never leaves the phone.
+- `supabase/functions/notify-contacts/` = push notification function (logic tested
+  with `node --test`, the Firebase part not yet run).
 - Run the app: `flutter run --dart-define-from-file=.env` (`.env` needs
   SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, see `.env.example`).
 - Checks before any commit: `flutter analyze`, `flutter test`, and, if
-  `supabase/` changed, `bash supabase/tests/run_local_tests.sh` (needs podman).
+  `supabase/` changed, `bash supabase/tests/run_local_tests.sh` (needs podman); if `supabase/functions/`
+  changed, `node --test supabase/functions/notify-contacts/logic.test.ts`.
 - Database setup steps for Marcus: `supabase/SETUP.md`.

@@ -32,3 +32,25 @@ Tool: Claude Code, in the terminal.
   do both and update this file.
 - Also installed (with the AI): the Dart packages `supabase_flutter` and
   `image_picker`, both from my approved plan.
+
+**Part 3: build steps 4-6 (map, emergency directory, trusted contacts and
+location sharing)**
+- Model: Claude Sonnet 5.5 (`claude-sonnet-5-5`) wrote the code and tests.
+- Review: the same kind of separate reviewer agent (latest Claude Opus through
+  the `opus` alias; exact version not shown) read the work, found 2 blocking bugs
+  and 3 smaller ones (all fixed, see LOG.md).
+- What the AI wrote:
+  - the campus map drawn in code (`lib/screens/map/`): paths, buildings, report
+    pins, Normal/Security modes, building search, contacts' pins, my own pin
+  - the emergency directory and call buttons (`lib/screens/security/`)
+  - trusted contacts and location sharing: screens, the sharing controller
+    (`lib/services/sharing_controller.dart`), the GPS-to-map conversion
+    (`lib/data/position_tracker.dart`)
+  - a server function for push notifications (`supabase/functions/notify-contacts/`).
+    Its logic is tested, but it has never been run against Firebase.
+  - more tests (104 in total)
+- What I (Marcus) did: told the AI to keep working through the plan with a stop
+  every 3 steps. I have not yet run any of this on my phone or my Supabase project.
+- Also installed (with the AI): the Dart packages `url_launcher` and
+  `geolocator`, both from my approved plan. Firebase packages are NOT added yet.
+
