@@ -116,4 +116,6 @@ BPA AI Usage and Documentation Form.
 - Checks before any commit: `flutter analyze`, `flutter test`, and, if
   `supabase/` changed, `bash supabase/tests/run_local_tests.sh` (needs podman); if `supabase/functions/`
   changed, `node --test supabase/functions/notify-contacts/logic.test.ts`.
+- Preview with sample data (no Supabase needed): `flutter run -d linux -t tool/preview_main.dart`
+  (add `--dart-define=PREVIEW_STAFF=true` for the staff view). Dev-only; never shipped.
 - Database setup steps for Marcus: `supabase/SETUP.md`.
