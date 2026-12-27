@@ -5,6 +5,7 @@ import '../../helpers.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/common.dart';
 import 'enter_code_screen.dart';
+import '../../widgets/glass/glass.dart';
 
 /// Create an account. Everyone who signs up is a student; only the project
 /// owner can make someone staff (in the Supabase dashboard).
@@ -55,7 +56,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => EnterCodeScreen(auth: widget.auth, email: _email.text.trim(), kind: CodeKind.signUp),
+            builder: (_) => EnterCodeScreen(
+              auth: widget.auth,
+              email: _email.text.trim(),
+              kind: CodeKind.signUp,
+            ),
           ),
         );
       }
@@ -68,7 +73,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: const Text('Create account')),
       body: SafeArea(
         child: Center(
@@ -76,50 +81,64 @@ class _SignUpScreenState extends State<SignUpScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _form,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      controller: _name,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      validator: validateName,
-                      decoration: const InputDecoration(labelText: 'Your name'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
-                      textInputAction: TextInputAction.next,
-                      validator: validateEmail,
-                      decoration: const InputDecoration(labelText: 'Student email'),
-                    ),
-                    const SizedBox(height: 12),
-                    PasswordField(
-                      controller: _password,
-                      label: 'Password (8+ characters)',
-                      validator: validatePassword,
-                      textInputAction: TextInputAction.next,
-                    ),
-                    const SizedBox(height: 12),
-                    PasswordField(
-                      controller: _confirm,
-                      label: 'Confirm password',
-                      validator: (v) => v != _password.text ? 'The passwords do not match' : null,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _createAccount(),
-                    ),
-                    if (_error != null) ...[
+              child: GlassPanel(
+                radius: 28,
+                padding: const EdgeInsets.all(20),
+                child: Form(
+                  key: _form,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _name,
+                        textCapitalization: TextCapitalization.words,
+                        textInputAction: TextInputAction.next,
+                        validator: validateName,
+                        decoration: const InputDecoration(
+                          labelText: 'Your name',
+                        ),
+                      ),
                       const SizedBox(height: 12),
-                      ErrorBanner(_error!),
+                      TextFormField(
+                        controller: _email,
+                        keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        textInputAction: TextInputAction.next,
+                        validator: validateEmail,
+                        decoration: const InputDecoration(
+                          labelText: 'Student email',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      PasswordField(
+                        controller: _password,
+                        label: 'Password (8+ characters)',
+                        validator: validatePassword,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: 12),
+                      PasswordField(
+                        controller: _confirm,
+                        label: 'Confirm password',
+                        validator: (v) => v != _password.text
+                            ? 'The passwords do not match'
+                            : null,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _createAccount(),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 12),
+                        ErrorBanner(_error!),
+                      ],
+                      const SizedBox(height: 16),
+                      BusyButton(
+                        label: 'Create account',
+                        busy: _busy,
+                        onPressed: _createAccount,
+                      ),
                     ],
-                    const SizedBox(height: 16),
-                    BusyButton(label: 'Create account', busy: _busy, onPressed: _createAccount),
-                  ],
+                  ),
                 ),
               ),
             ),

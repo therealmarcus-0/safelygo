@@ -1,9 +1,13 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../data/models.dart';
 import '../../helpers.dart';
 import '../../services/app_services.dart';
+import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass/glass.dart';
 
 /// One choice in the timer row.
 class _Timer {
@@ -92,7 +96,7 @@ class _SharingCardState extends State<SharingCard> {
   @override
   Widget build(BuildContext context) {
     final sharing = widget.services.sharing;
-    return Card(
+    return GlassCard(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: ListenableBuilder(
@@ -192,8 +196,8 @@ class _SharingCardState extends State<SharingCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
-          const Icon(Icons.circle, color: Color(0xFF22C55E), size: 14),
-          const SizedBox(width: 8),
+          const _LiveDot(),
+          const SizedBox(width: 10),
           Expanded(
             child: Text('Sharing is ON (${share.mode.label})',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -205,9 +209,16 @@ class _SharingCardState extends State<SharingCard> {
           stream: Stream.periodic(const Duration(seconds: 1), (i) => i),
           builder: (context, _) {
             final left = share.expiresAt.difference(DateTime.now());
-            return Text(
-              '${share.untilArrive ? 'Until you arrive, at most ' : ''}${_countdown(left)} left '
-              '(ends ${formatDateTime(share.expiresAt)})',
+            return Column(
+              children: [
+                // The ring drains as time runs out; the digits roll each second.
+                Center(child: _CountdownRing(left: left)),
+                const SizedBox(height: 8),
+                Text(
+                  '${share.untilArrive ? 'Until you arrive, at most ' : ''}${_countdown(left)} left '
+                  '(ends ${formatDateTime(share.expiresAt)})',
+                ),
+              ],
             );
           },
         ),
@@ -236,4 +247,149 @@ String _countdown(Duration d) {
   final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
   final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
   return h > 0 ? '$h:$m:$s' : '${d.inMinutes}:$s';
+}
+
+/// The timer choices, used to guess how big the ring was when it started.
+/// (The app does not keep the start time, so the ring is scaled to the smallest
+/// timer that is long enough for the time left.)
+const _ringSizesInMinutes = [15, 30, 60, 120];
+
+/// A ring that drains as the share runs out, with the time left rolling in the middle.
+class _CountdownRing extends StatelessWidget {
+  const _CountdownRing({required this.left});
+  final Duration left;
+
+  @override
+  Widget build(BuildContext context) {
+    final secondsLeft = max(0, left.inSeconds);
+    final total = _ringSizesInMinutes.firstWhere((m) => m * 60 >= secondsLeft, orElse: () => 120) * 60;
+    final fraction = (secondsLeft / total).clamp(0.0, 1.0);
+    // Teal while there is plenty of time, amber when it gets short, red at the very end.
+    final color = fraction > 0.25 ? AppColors.teal : (fraction > 0.1 ? AppColors.amber : AppColors.statusNew);
+
+    Widget ring(double value) => CustomPaint(painter: _RingPainter(value, color), size: const Size.square(150));
+
+    return SizedBox(
+      width: 150,
+      height: 150,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          motionOn(context)
+              // Glide smoothly between one second and the next.
+              ? TweenAnimationBuilder<double>(
+                  tween: Tween(end: fraction),
+                  duration: const Duration(seconds: 1),
+                  builder: (context, value, _) => ring(value),
+                )
+              : ring(fraction),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Scales down if the digits are too wide for the ring (for example when the
+              // phone's text size is set very large).
+              SizedBox(
+                width: 104,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RollingNumber(_countdown(left), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
+                ),
+              ),
+              const Text('remaining', style: TextStyle(fontSize: 12, color: Colors.white60)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.fraction, this.color);
+  final double fraction;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final arcRect = rect.deflate(10);
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 9
+      ..color = Colors.white.withValues(alpha: 0.10);
+    canvas.drawArc(arcRect, 0, 2 * pi, false, track);
+    if (fraction <= 0) return;
+    final sweep = 2 * pi * fraction;
+    // Soft glow under the bright arc.
+    canvas.drawArc(
+      arcRect,
+      -pi / 2,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 12
+        ..strokeCap = StrokeCap.round
+        ..color = color.withValues(alpha: 0.45)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+    );
+    canvas.drawArc(
+      arcRect,
+      -pi / 2,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9
+        ..strokeCap = StrokeCap.round
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.fraction != fraction || old.color != color;
+}
+
+/// A green dot with a ring that spreads out from it: "live".
+class _LiveDot extends StatelessWidget {
+  const _LiveDot();
+
+  @override
+  Widget build(BuildContext context) {
+    final clock = AmbientClock.of(context);
+    return SizedBox(
+      width: 20,
+      height: 20,
+      child: AnimatedBuilder(
+        animation: clock,
+        builder: (context, _) {
+          final spread = (clock.value * 16) % 1; // a new ripple every 3 seconds
+          return CustomPaint(painter: _DotPainter(spread));
+        },
+      ),
+    );
+  }
+}
+
+class _DotPainter extends CustomPainter {
+  _DotPainter(this.spread);
+  final double spread;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const green = Color(0xFF22C55E);
+    final c = size.center(Offset.zero);
+    canvas.drawCircle(
+      c,
+      5 + 5 * spread,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = green.withValues(alpha: 0.6 * (1 - spread)),
+    );
+    canvas.drawCircle(c, 5, Paint()..color = green);
+  }
+
+  @override
+  bool shouldRepaint(_DotPainter old) => old.spread != spread;
 }

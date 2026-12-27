@@ -4,6 +4,7 @@ import '../../data/models.dart';
 import '../../helpers.dart';
 import '../../services/app_services.dart';
 import '../../theme.dart';
+import '../../widgets/glass/glass.dart';
 import 'submit_report_screen.dart';
 
 /// Screen 3: three columns (New, In Progress, Resolved).
@@ -45,11 +46,25 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent, // the aurora backdrop shows through
       appBar: AppBar(title: const Text('Reports')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openForm,
-        icon: const Icon(Icons.add),
-        label: const Text('Submit a report'),
+      // The floating glass nav bar sits over the bottom of this screen, so lift
+      // the button by its height.
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: Pressable(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [BoxShadow(color: AppColors.teal.withValues(alpha: 0.45), blurRadius: 22, spreadRadius: -2)],
+            ),
+            child: FloatingActionButton.extended(
+              onPressed: _openForm,
+              icon: const Icon(Icons.add),
+              label: const Text('Submit a report'),
+            ),
+          ),
+        ),
       ),
       body: FutureBuilder<List<Place>>(
         future: _places,
@@ -130,19 +145,27 @@ class _StatusColumn extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
+          FauxGlass(
+            radius: 14,
+            tint: color,
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(10),
-              border: Border(bottom: BorderSide(color: color, width: 3)),
-            ),
             child: Column(
               children: [
                 Text(status.label,
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                Text('${reports.length}', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+                // The count rolls like an odometer when reports come in or move.
+                RollingNumber('${reports.length}',
+                    style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 18)),
+                Container(
+                  margin: const EdgeInsets.only(top: 4),
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(2),
+                    boxShadow: [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 8)],
+                  ),
+                ),
               ],
             ),
           ),
@@ -151,13 +174,13 @@ class _StatusColumn extends StatelessWidget {
             child: reports.isEmpty
                 ? const Center(child: Text('None', style: TextStyle(color: Colors.white54)))
                 : ListView.separated(
-                    padding: const EdgeInsets.only(bottom: 88),
+                    padding: EdgeInsets.only(bottom: 88 + MediaQuery.paddingOf(context).bottom),
                     itemCount: reports.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 6),
                     itemBuilder: (context, i) => _ReportCard(
                       report: reports[i],
                       placeName: placeNames[reports[i].placeId] ?? 'Campus',
-                    ),
+                    ).enter(context, delay: Duration(milliseconds: 45 * (i < 8 ? i : 0))),
                   ),
           ),
         ],
@@ -173,51 +196,46 @@ class _ReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    final color = AppColors.forStatus(report.status);
+    return Pressable(
+      child: FauxGlass(
+        radius: 14,
+        tint: color,
         onTap: () => _showSheet(context),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(report.category.icon, size: 18, color: AppColors.forStatus(report.status)),
-              const SizedBox(height: 4),
-              Text(report.category.label,
-                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              Text(placeName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-              const SizedBox(height: 2),
-              Text(timeAgo(report.createdAt), style: const TextStyle(fontSize: 11, color: Colors.white54)),
-            ],
-          ),
+        padding: const EdgeInsets.all(9),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(report.category.icon, size: 18, color: color),
+            const SizedBox(height: 4),
+            Text(report.category.label,
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+            Text(placeName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+            const SizedBox(height: 2),
+            Text(timeAgo(report.createdAt), style: const TextStyle(fontSize: 11, color: Colors.white54)),
+          ],
         ),
       ),
     );
   }
 
   void _showSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Icon(report.category.icon),
-                const SizedBox(width: 8),
-                Expanded(child: Text(report.category.label, style: Theme.of(context).textTheme.titleLarge)),
-              ]),
-              const SizedBox(height: 12),
-              Text('Where: $placeName'),
-              Text('Status: ${report.status.label}'),
-              Text('Sent: ${formatDateTime(report.createdAt)}'),
-            ],
-          ),
-        ),
+    showGlassSheet<void>(
+      context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(report.category.icon),
+            const SizedBox(width: 8),
+            Expanded(child: Text(report.category.label, style: Theme.of(context).textTheme.titleLarge)),
+          ]),
+          const SizedBox(height: 12),
+          Text('Where: $placeName'),
+          Text('Status: ${report.status.label}'),
+          Text('Sent: ${formatDateTime(report.createdAt)}'),
+        ],
       ),
     );
   }

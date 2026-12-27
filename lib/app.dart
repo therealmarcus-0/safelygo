@@ -8,6 +8,7 @@ import 'screens/home_shell.dart';
 import 'services/app_services.dart';
 import 'services/auth_service.dart';
 import 'theme.dart';
+import 'widgets/glass/glass.dart';
 
 /// The root of the app.
 class SafelyGoApp extends StatelessWidget {
@@ -20,7 +21,11 @@ class SafelyGoApp extends StatelessWidget {
       title: 'SafelyGo',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      builder: (context, child) => PhoneFrame(child: child!),
+      // AmbientClock: the slow shared clock for background motion.
+      // BackdropGroup: lets all the glass panels share one blurred copy of the screen.
+      builder: (context, child) => AmbientClock(
+        child: BackdropGroup(child: PhoneFrame(child: child!)),
+      ),
       home: AuthGate(services: services),
     );
   }

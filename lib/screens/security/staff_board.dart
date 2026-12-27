@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../helpers.dart';
 import '../../services/app_services.dart';
 import '../../theme.dart';
+import '../../widgets/glass/glass.dart';
 import 'staff_report_detail.dart';
 
 /// The admin panel (build step 7): what campus safety staff see in place of the
@@ -105,11 +106,29 @@ class _StaffBoardState extends State<StaffBoard> {
           length: ReportStatus.values.length,
           child: Column(
             children: [
-              TabBar(
-                tabs: [
-                  for (final s in ReportStatus.values)
-                    Tab(text: '${s.label} (${reports.where((r) => r.status == s).length})'),
-                ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                child: GlassPanel(
+                  radius: 20,
+                  padding: const EdgeInsets.all(4),
+                  child: TabBar(
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    // A glowing pill slides between the tabs.
+                    indicator: BoxDecoration(
+                      color: AppColors.teal.withValues(alpha: 0.26),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.teal.withValues(alpha: 0.7)),
+                    ),
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Colors.white70,
+                    labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                    tabs: [
+                      for (final s in ReportStatus.values)
+                        _countTab(context, s.label, reports.where((r) => r.status == s).length),
+                    ],
+                  ),
+                ),
               ),
               if (_detailsError != null)
                 ListTile(
@@ -140,6 +159,19 @@ class _StaffBoardState extends State<StaffBoard> {
   }
 }
 
+/// A tab titled like "New (3)". With motion on, the number rolls when it changes;
+/// with motion off it is one plain piece of text, exactly "New (3)".
+Tab _countTab(BuildContext context, String label, int count) {
+  if (!motionOn(context)) return Tab(text: '$label ($count)');
+  return Tab(
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Text('$label ('),
+      RollingNumber('$count'),
+      const Text(')'),
+    ]),
+  );
+}
+
 class _StatusList extends StatelessWidget {
   const _StatusList({
     required this.status,
@@ -161,17 +193,19 @@ class _StatusList extends StatelessWidget {
       return Center(child: Text('No ${status.label.toLowerCase()} reports.'));
     }
     return ListView.separated(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.fromLTRB(12, 6, 12, 12 + MediaQuery.paddingOf(context).bottom),
       itemCount: reports.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, i) {
         final report = reports[i];
         final detail = details[report.id];
         final place = placeNames[report.placeId] ?? 'Campus';
-        return Card(
-          key: Key('staff-card-${report.id}'),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
+        return Pressable(
+          child: FauxGlass(
+            key: Key('staff-card-${report.id}'),
+            radius: 16,
+            tint: AppColors.forStatus(report.status),
+            padding: const EdgeInsets.all(12),
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -183,45 +217,42 @@ class _StatusList extends StatelessWidget {
                 ),
               ),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    Icon(report.category.icon, color: AppColors.forStatus(report.status)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(report.category.label, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    ),
-                    Text(timeAgo(report.createdAt), style: const TextStyle(fontSize: 12, color: Colors.white54)),
-                  ]),
-                  const SizedBox(height: 4),
-                  Text(place),
-                  const SizedBox(height: 4),
-                  Text(
-                    detail == null ? 'Loading details...' : detail.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(report.category.icon, color: AppColors.forStatus(report.status)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(report.category.label, style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
-                  if (detail != null) ...[
-                    const SizedBox(height: 4),
-                    Row(children: [
-                      const Icon(Icons.person_outline, size: 14, color: Colors.white54),
-                      const SizedBox(width: 4),
-                      Text('From ${detail.reporterName}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
-                      if (detail.photoPath != null) ...[
-                        const SizedBox(width: 12),
-                        const Icon(Icons.photo_outlined, size: 14, color: Colors.white54),
-                        const Text(' photo', style: TextStyle(fontSize: 12, color: Colors.white70)),
-                      ],
-                    ]),
-                  ],
+                  Text(timeAgo(report.createdAt), style: const TextStyle(fontSize: 12, color: Colors.white54)),
+                ]),
+                const SizedBox(height: 4),
+                Text(place),
+                const SizedBox(height: 4),
+                Text(
+                  detail == null ? 'Loading details...' : detail.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (detail != null) ...[
+                  const SizedBox(height: 4),
+                  Row(children: [
+                    const Icon(Icons.person_outline, size: 14, color: Colors.white54),
+                    const SizedBox(width: 4),
+                    Text('From ${detail.reporterName}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+                    if (detail.photoPath != null) ...[
+                      const SizedBox(width: 12),
+                      const Icon(Icons.photo_outlined, size: 14, color: Colors.white54),
+                      const Text(' photo', style: TextStyle(fontSize: 12, color: Colors.white70)),
+                    ],
+                  ]),
                 ],
-              ),
+              ],
             ),
           ),
-        );
+        ).enter(context, delay: Duration(milliseconds: 45 * (i < 8 ? i : 0)));
       },
     );
   }

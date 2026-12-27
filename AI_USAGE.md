@@ -69,3 +69,21 @@ location sharing)**
 - What I (Marcus) did: said the app looked janky (map, overall look, layout in
   the window), chose to remove the school name from history, and chose a public repo.
 
+
+## 2026-12-26
+
+Tool: Claude Code, in the terminal.
+
+**Part 6: UI redesign "Night Watch Glass" (frosted and liquid glass, animations, richer map)**
+- Models: Claude Opus 5.5 (`claude-opus-5-5`) planned it (Plan Mode), then Claude Sonnet 5.5
+  (`claude-sonnet-5-5`) wrote the code and tests. A separate reviewer agent (latest Claude
+  Opus through the `opus` alias; exact version not shown) read the whole change and passed it.
+- What the AI wrote: the glass kit (`lib/widgets/glass/`), a GPU shader for a "liquid glass"
+  lens (`shaders/liquid_refract.frag`, with a fallback to plain frosted glass), restyled
+  versions of every screen, a much more detailed map with a second layer of moving scenery,
+  rolling-number and animation code, and 15 new tests (125 in total).
+- What I (Marcus) did: asked for frosted panels, liquid glass, smooth animations, deeper map
+  art and scrolling numbers, and chose: real blur plus the liquid shader, richer code-drawn
+  map, the whole app in one pass, and the `flutter_animate` package.
+- Also installed (with the AI, asked first): the Dart package `flutter_animate`.
+- Not yet run on my phone.

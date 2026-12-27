@@ -108,4 +108,33 @@ void main() {
       }
     }
   });
+
+  test('scenery (lamps, benches, fountain, car park, dock, flagpole) stays off the buildings and safety spots', () {
+    // The real campus, as seeded in the database.
+    const buildings = [
+      Place(id: 'admissions', name: 'a', kind: 'building', x: 0.50, y: 0.86),
+      Place(id: 'chapel', name: 'c', kind: 'building', x: 0.20, y: 0.30),
+      Place(id: 'library', name: 'l', kind: 'building', x: 0.50, y: 0.50),
+      Place(id: 'data_sciences', name: 'd', kind: 'building', x: 0.80, y: 0.28),
+      Place(id: 'dorms', name: 'm', kind: 'building', x: 0.78, y: 0.72),
+    ];
+    const safetySpots = [Offset(0.36, 0.76), Offset(0.50, 0.66), Offset(0.66, 0.60)];
+    const whole = Rect.fromLTWH(0, 0, 1, 1);
+
+    for (final scenery in campusSceneryFootprints()) {
+      expect(whole.contains(scenery.topLeft) && whole.contains(scenery.bottomRight), isTrue, reason: '$scenery is off the map');
+      for (final b in buildings) {
+        expect(scenery.overlaps(buildingRect(b).inflate(0.005)), isFalse, reason: '$scenery overlaps ${b.id}');
+      }
+      for (final spot in safetySpots) {
+        // A safety spot's marker is about 0.075 map units wide: keep scenery clear of it.
+        expect(scenery.inflate(0.03).contains(spot), isFalse, reason: '$scenery hides the safety spot at $spot');
+      }
+    }
+    for (final bush in campusBushes) {
+      for (final b in buildings) {
+        expect(buildingRect(b).inflate(0.01).contains(bush), isFalse, reason: 'bush $bush is on ${b.id}');
+      }
+    }
+  });
 }

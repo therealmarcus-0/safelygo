@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelygo/app.dart';
+import 'package:safelygo/data/models.dart';
 import 'package:safelygo/services/app_services.dart';
 
 import '../test/fakes.dart';
@@ -76,5 +77,33 @@ void main() {
     await shot(tester, '6_security_staff', buildSampleServices(staff: true), then: () => tab(tester, 'Security'));
     await shot(tester, '7_settings', buildSampleServices(staff: false), then: () => tab(tester, 'Settings'));
     await shot(tester, '8_desktop_window', buildSampleServices(staff: false), size: const Size(1100, 700));
+
+    // A glass bottom sheet: tap the Library on the map.
+    await shot(tester, '9_map_sheet', buildSampleServices(staff: false),
+        then: () async => tester.tapAt(tester.getCenter(find.byKey(const Key('campus-canvas')))));
+
+    // Sharing ON: the draining ring and the rolling countdown (a 30-minute share, 12 minutes in).
+    final sharingOn = buildSampleServices(staff: false);
+    await sharingOn.sharing.start(
+      minutes: 30,
+      untilArrive: false,
+      mode: ShareMode.demo,
+      start: const Place(id: 'library', name: 'Library', kind: 'building', x: 0.5, y: 0.5),
+    );
+    await shot(tester, '10_sharing_on', sharingOn, size: const Size(400, 1500), then: () => tab(tester, 'Security'));
+
+    // The report form.
+    await shot(tester, '11_submit_form', buildSampleServices(staff: false), then: () async {
+      await tab(tester, 'Reports');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Submit a report'));
+    });
+
+    // A staff member opening one report.
+    await shot(tester, '12_staff_detail', buildSampleServices(staff: true), then: () async {
+      await tab(tester, 'Security');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('staff-card-1')));
+    });
   });
 }

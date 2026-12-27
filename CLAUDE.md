@@ -107,12 +107,22 @@ BPA AI Usage and Documentation Form.
 - `lib/services/sharing_controller.dart` runs MY location share for the whole app
   (timer, Live/Demo, stop on log out). Real GPS is converted in
   `lib/data/position_tracker.dart` and never leaves the phone.
+- `lib/widgets/glass/` = the look: `GlassPanel` (frosted glass, optional "liquid"
+  lens), `FauxGlass` (no blur, for lists), `GlassScaffold` (a screen on the moving
+  aurora backdrop), `RollingNumber` (odometer digits), `GlassNavBar`, `showGlassSheet`,
+  and `AmbientClock` (the one slow clock all background motion follows; it stands still
+  when the phone's "Remove animations" is on). `shaders/liquid_refract.frag` is the lens;
+  it needs Impeller and every panel falls back to plain frosted glass without it.
+  The map's moving scenery is `lib/screens/map/campus_ambient_painter.dart`.
 - `lib/screens/security/staff_board.dart` = the staff admin panel (only shown when the
   profile role is `staff`; the database is what really enforces it).
 - `supabase/functions/notify-contacts/` = push notification function (logic tested
   with `node --test`, the Firebase part not yet run).
 - Run the app: `flutter run --dart-define-from-file=.env` (`.env` needs
   SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, see `.env.example`).
+- `flutter_test_config.dart` (project root) turns "Remove animations" on for every
+  test, so nothing loops. Tests of motion (`test/glass_test.dart`,
+  `test/motion_app_test.dart`) turn it back on.
 - Checks before any commit: `flutter analyze`, `flutter test`, and, if
   `supabase/` changed, `bash supabase/tests/run_local_tests.sh` (needs podman); if `supabase/functions/`
   changed, `node --test supabase/functions/notify-contacts/logic.test.ts`.

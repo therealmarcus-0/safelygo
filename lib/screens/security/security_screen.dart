@@ -6,6 +6,7 @@ import 'emergency_directory.dart';
 import 'sharing_card.dart';
 import 'staff_board.dart';
 import 'trusted_contacts_card.dart';
+import '../../widgets/glass/glass.dart';
 
 /// Screen 4. It changes depending on who is logged in:
 ///  students: call buttons, emergency directory, (later) trusted contacts and
@@ -29,6 +30,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent, // the aurora backdrop shows through
       appBar: AppBar(title: const Text('Security')),
       body: FutureBuilder<Profile>(
         future: _profile,
@@ -79,13 +81,14 @@ class _StudentSecurityState extends State<_StudentSecurity> {
     return RefreshIndicator(
       onRefresh: () async => _refresh.value++,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        // Extra room at the bottom for the floating glass navigation bar.
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.paddingOf(context).bottom),
         children: [
-          EmergencyDirectory(services: widget.services),
+          EmergencyDirectory(services: widget.services).enter(context),
           const SizedBox(height: 16),
-          SharingCard(services: widget.services, refresh: _refresh),
+          SharingCard(services: widget.services, refresh: _refresh).enter(context, delay: const Duration(milliseconds: 90)),
           const SizedBox(height: 16),
-          TrustedContactsCard(services: widget.services, refresh: _refresh),
+          TrustedContactsCard(services: widget.services, refresh: _refresh).enter(context, delay: const Duration(milliseconds: 180)),
         ],
       ),
     );

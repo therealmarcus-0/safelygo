@@ -22,8 +22,8 @@ LocationShare shareOf(String owner, {double x = 0.3, double y = 0.4, ShareMode m
 
 const library = Place(id: 'library', name: 'Library', kind: 'building', x: 0.5, y: 0.5);
 
-/// The map drawing's rectangle on screen (the first CustomPaint is the campus).
-Rect canvasRect(WidgetTester tester) => tester.getRect(find.byType(CustomPaint).first);
+/// The map drawing's rectangle on screen (the campus drawing has the key 'campus-canvas').
+Rect canvasRect(WidgetTester tester) => tester.getRect(find.byKey(const Key('campus-canvas')));
 
 Offset at(WidgetTester tester, double x, double y) {
   final r = canvasRect(tester);

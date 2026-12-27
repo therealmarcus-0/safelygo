@@ -7,6 +7,7 @@ import '../../helpers.dart';
 import '../../services/app_services.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass/glass.dart';
 
 /// One report in full, with the status controls (New -> In Progress -> Resolved).
 class StaffReportDetailScreen extends StatefulWidget {
@@ -60,7 +61,7 @@ class _StaffReportDetailScreenState extends State<StaffReportDetailScreen> {
   Widget build(BuildContext context) {
     final report = widget.report;
     final details = widget.details;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: Text(report.category.label)),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -74,6 +75,13 @@ class _StaffReportDetailScreenState extends State<StaffReportDetailScreen> {
           Text('Status', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           SegmentedButton<ReportStatus>(
+            // The selected segment takes the color of the status it stands for.
+            style: SegmentedButton.styleFrom(
+              backgroundColor: const Color(0x4D182B48),
+              selectedBackgroundColor: AppColors.forStatus(_status).withValues(alpha: 0.32),
+              selectedForegroundColor: Colors.white,
+              side: BorderSide(color: AppColors.forStatus(_status).withValues(alpha: 0.6)),
+            ),
             segments: [
               for (final s in ReportStatus.values)
                 ButtonSegment(value: s, label: Text(s.label, style: const TextStyle(fontSize: 12))),
@@ -87,9 +95,15 @@ class _StaffReportDetailScreenState extends State<StaffReportDetailScreen> {
           if (details == null)
             const Text('The details have not loaded yet. Go back and open this report again.')
           else ...[
-            _row('Sent by', details.reporterName),
-            _row('Happened', formatDateTime(details.occurredAt)),
-            _row('Reported', formatDateTime(report.createdAt)),
+            GlassPanel(
+              radius: 18,
+              padding: const EdgeInsets.all(14),
+              child: Column(children: [
+                _row('Sent by', details.reporterName),
+                _row('Happened', formatDateTime(details.occurredAt)),
+                _row('Reported', formatDateTime(report.createdAt)),
+              ]),
+            ),
             const SizedBox(height: 12),
             Text('What they wrote', style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 4),

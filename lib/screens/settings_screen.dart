@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../services/app_services.dart';
 import 'auth/legal_screen.dart';
+import '../widgets/glass/glass.dart';
 
 /// Screen 5: who you are, legal pages, and log out.
 /// (More settings arrive during polish.)
@@ -53,9 +54,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final email = widget.services.auth.currentEmail;
     return Scaffold(
+      backgroundColor: Colors.transparent, // the aurora backdrop shows through
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.paddingOf(context).bottom),
         children: [
           FutureBuilder<Profile>(
             future: _profile,
@@ -73,7 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 return const Card(child: ListTile(title: Text('Loading...')));
               }
               final profile = snapshot.data!;
-              return Card(
+              return GlassCard(
                 child: ListTile(
                   leading: const CircleAvatar(child: Icon(Icons.person_outline)),
                   title: Text(profile.fullName.isEmpty ? 'Student' : profile.fullName),
@@ -84,7 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           const SizedBox(height: 16),
-          Card(
+          GlassCard(
             child: Column(
               children: [
                 ListTile(

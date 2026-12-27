@@ -5,6 +5,7 @@ import '../../data/photo_picker.dart';
 import '../../helpers.dart';
 import '../../services/app_services.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass/glass.dart';
 
 /// The "new report" form: category, building, description, when it happened,
 /// and an optional photo.
@@ -90,7 +91,7 @@ class _SubmitReportScreenState extends State<SubmitReportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: const Text('Submit a report')),
       body: SafeArea(
         child: FutureBuilder<List<Place>>(
@@ -152,7 +153,8 @@ class _SubmitReportScreenState extends State<SubmitReportScreen> {
             validator: (v) => (v == null || v.trim().isEmpty) ? 'Describe what happened' : null,
           ),
           const SizedBox(height: 8),
-          Card(
+          GlassCard(
+            radius: 14,
             child: ListTile(
               leading: const Icon(Icons.schedule),
               title: const Text('When did it happen?'),
@@ -171,10 +173,20 @@ class _SubmitReportScreenState extends State<SubmitReportScreen> {
           const SizedBox(height: 12),
           _photoSection(),
           const SizedBox(height: 12),
-          const Text(
-            'Other students only see the category, building and status. '
-            'They never see your name or what you wrote.',
-            style: TextStyle(color: Colors.white70, fontSize: 13),
+          FauxGlass(
+            radius: 14,
+            padding: const EdgeInsets.all(12),
+            child: const Row(children: [
+              Icon(Icons.lock_outline, size: 18, color: Color(0xFF14B8A6)),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Other students only see the category, building and status. '
+                  'They never see your name or what you wrote.',
+                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+              ),
+            ]),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/models.dart';
 import '../../services/app_services.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass/glass.dart';
 
 /// The big call button plus the full directory. All numbers are fake demo
 /// numbers; the dialer opens with the number typed in, and the person still
@@ -58,16 +59,23 @@ class _EmergencyDirectoryState extends State<EmergencyDirectory> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // The most urgent number first, as one big button.
-            FilledButton.icon(
-              key: const Key('call-first'),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(64),
+            // A soft red glow slowly swells around it, so it is easy to find in a hurry.
+            Pressable(
+              child: PulseGlow(
+                color: const Color(0xFFDC2626),
+                radius: 14,
+                child: FilledButton.icon(
+                  key: const Key('call-first'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFDC2626),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(64),
+                  ),
+                  icon: const Icon(Icons.call),
+                  label: Text('Call ${first.name}'),
+                  onPressed: () => _call(first),
+                ),
               ),
-              icon: const Icon(Icons.call),
-              label: Text('Call ${first.name}'),
-              onPressed: () => _call(first),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -78,7 +86,7 @@ class _EmergencyDirectoryState extends State<EmergencyDirectory> {
             const SizedBox(height: 16),
             const SectionHeader(icon: Icons.contact_phone_outlined, title: 'Emergency contacts'),
             const SizedBox(height: 10),
-            Card(
+            GlassCard(
               child: Column(
                 children: [
                   for (final contact in contacts)

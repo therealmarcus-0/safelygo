@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/glass/glass.dart';
 
 enum LegalPage { privacy, terms }
 
@@ -9,26 +10,34 @@ class LegalScreen extends StatelessWidget {
   final LegalPage page;
 
   static void open(BuildContext context, LegalPage page) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => LegalScreen(page: page)));
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => LegalScreen(page: page)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isPrivacy = page == LegalPage.privacy;
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(title: Text(isPrivacy ? 'Privacy policy' : 'Terms')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Text(isPrivacy ? _privacy : _terms),
+            GlassPanel(
+              radius: 24,
+              padding: const EdgeInsets.all(20),
+              child: Text(isPrivacy ? _privacy : _terms),
+            ),
           ],
         ),
       ),
     );
   }
 
-  static const _privacy = '''SafelyGo is a student project for a fictional school, Scholars University. All people, places and reports in it are made up.
+  static const _privacy =
+      '''SafelyGo is a student project for a fictional school, Scholars University. All people, places and reports in it are made up.
 
 What we store: your name, your email, and the reports you send.
 

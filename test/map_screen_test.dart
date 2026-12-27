@@ -105,7 +105,7 @@ void main() {
   testWidgets('tapping a building lists its open reports', (tester) async {
     await openMap(tester, buildServices(reports: FakeReports(reports)));
     // The library is at the middle of the map drawing.
-    await tester.tapAt(tester.getCenter(find.byType(CustomPaint).first));
+    await tester.tapAt(tester.getCenter(find.byKey(const Key('campus-canvas'))));
     await tester.pumpAndSettle();
     expect(find.text('Central library on the main quad'), findsOneWidget);
     expect(find.text('1 open report'), findsOneWidget);

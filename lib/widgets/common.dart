@@ -1,4 +1,9 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+
+import '../theme.dart';
+import 'glass/glass.dart';
 
 /// A red message box for errors shown inside a form.
 class ErrorBanner extends StatelessWidget {
@@ -36,16 +41,31 @@ class BusyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: busy ? null : onPressed,
-      child: busy
-          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-          : Text(label),
+    final enabled = !busy && onPressed != null;
+    return Pressable(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            if (enabled) BoxShadow(color: AppColors.teal.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 4), spreadRadius: -4),
+          ],
+        ),
+        child: FilledButton(
+          onPressed: busy ? null : onPressed,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: busy
+                ? const SizedBox(key: ValueKey('busy'), width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                : Text(label, key: const ValueKey('label')),
+          ),
+        ),
+      ),
     );
   }
 }
 
 /// The shield "logo" and app name. A placeholder until the real logo exists.
+/// A ring of light slowly turns around it, and it glows softly.
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 72});
   final double size;
@@ -53,25 +73,73 @@ class AppLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final clock = AmbientClock.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
-            border: Border.all(color: scheme.primary, width: 2),
+        SizedBox(
+          width: size + 24,
+          height: size + 24,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              PulseGlow(
+                color: scheme.primary,
+                radius: size,
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [scheme.primary.withValues(alpha: 0.35), scheme.primary.withValues(alpha: 0.08)],
+                    ),
+                  ),
+                  child: Icon(Icons.shield_outlined, size: size * 0.55, color: scheme.primary),
+                ),
+              ),
+              IgnorePointer(
+                child: CustomPaint(size: Size.square(size + 12), painter: _LogoRingPainter(clock, scheme.primary)),
+              ),
+            ],
           ),
-          child: Icon(Icons.shield_outlined, size: size * 0.55, color: scheme.primary),
         ),
-        const SizedBox(height: 12),
-        Text('SafelyGo', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Text('SafelyGo', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         Text('Scholars University', style: Theme.of(context).textTheme.bodyMedium),
       ],
     );
   }
+}
+
+/// A thin ring of light that fades round the logo and slowly turns.
+class _LogoRingPainter extends CustomPainter {
+  _LogoRingPainter(this.clock, this.color) : super(repaint: clock);
+  final Animation<double> clock;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawCircle(
+      rect.center,
+      size.width / 2 - 1.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeCap = StrokeCap.round
+        ..shader = SweepGradient(
+          transform: GradientRotation(clock.value * 2 * pi * 4), // 4 slow turns per clock turn
+          colors: [color.withValues(alpha: 0), color.withValues(alpha: 0.9), const Color(0xFF6366F1).withValues(alpha: 0.7), color.withValues(alpha: 0)],
+          stops: const [0.0, 0.45, 0.7, 1.0],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LogoRingPainter old) => old.clock != clock || old.color != color;
 }
 
 /// A password box with a show/hide eye.

@@ -131,3 +131,50 @@ Offset _ringPosition(Place place, int index, int count) {
   final y = place.y + sin(angle) * _pinRingRadius * 1.1;
   return Offset(x.clamp(0.04, 0.96), y.clamp(0.04, 0.96));
 }
+
+// -------------------------------------------------- decoration (no taps, no data)
+// Everything below is scenery only. It is kept clear of the buildings and the
+// safety spots (test/map_layout_test.dart checks this), so pins and markers
+// never hide behind it.
+
+/// Lamp posts. Each one also casts a warm pool of light (drawn by the animated layer).
+const campusLamps = <Offset>[
+  Offset(0.285, 0.425), Offset(0.715, 0.425), Offset(0.285, 0.615),
+  Offset(0.465, 0.72), Offset(0.535, 0.72),
+];
+
+/// Park benches: centre of each, drawn standing (tall and thin).
+const campusBenches = <Offset>[Offset(0.30, 0.52), Offset(0.70, 0.50)];
+
+/// A round fountain on the quad: centre, and radius as a share of the map width.
+const campusFountain = Offset(0.34, 0.57);
+const campusFountainRadius = 0.028;
+
+/// A small car park near the south gate.
+const campusParkingLot = Rect.fromLTWH(0.24, 0.84, 0.13, 0.09);
+
+/// A little wooden dock on the south side of the pond.
+const campusDock = Rect.fromLTWH(0.15, 0.79, 0.026, 0.035);
+
+/// The two stone gate posts either side of the main road, at the south edge.
+const campusGatePosts = <Offset>[Offset(0.455, 0.982), Offset(0.545, 0.982)];
+
+/// A flagpole beside Admissions (the flag waves in the animated layer).
+const campusFlagpole = Offset(0.615, 0.84);
+
+/// Bushes along the hedge and around buildings.
+const campusBushes = <Offset>[
+  Offset(0.34, 0.33), Offset(0.40, 0.33), Offset(0.60, 0.33), Offset(0.66, 0.26),
+  Offset(0.93, 0.40), Offset(0.10, 0.36), Offset(0.62, 0.78), Offset(0.38, 0.70),
+];
+
+/// All scenery that sits on a spot (not the paths, pond or lot), as a rough
+/// footprint in map units. Used by the test that keeps scenery off buildings.
+List<Rect> campusSceneryFootprints() => [
+      for (final o in campusLamps) Rect.fromCenter(center: o, width: 0.02, height: 0.016),
+      for (final o in campusBenches) Rect.fromCenter(center: o, width: 0.02, height: 0.05),
+      Rect.fromCenter(center: campusFountain, width: campusFountainRadius * 2, height: campusFountainRadius * 2 / mapAspectRatio),
+      campusParkingLot,
+      campusDock,
+      Rect.fromCenter(center: campusFlagpole, width: 0.03, height: 0.03),
+    ];

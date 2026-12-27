@@ -184,3 +184,66 @@ in a wide window).
 **NOT checked:** how it feels on a real phone (touch targets, scrolling speed),
 and a real Android screen's proportions.
 
+
+## 2026-12-26: UI redesign "Night Watch Glass" (visual only, not committed yet)
+
+**Built**
+- A glass kit in `lib/widgets/glass/`: frosted `GlassPanel` (blur, tinted fill, bright rim,
+  a glint of light sliding across now and then), an optional "liquid" lens (shader
+  `shaders/liquid_refract.frag`, Impeller only, with automatic fallback to plain frosted
+  glass), cheap `FauxGlass` for lists, a moving aurora backdrop (`GlassScaffold`), a
+  floating glass nav bar, glass bottom sheets, rolling odometer numbers, press-down
+  buttons, a pulsing glow, and one slow shared clock (`AmbientClock`).
+- Every screen restyled in one pass: login and the whole sign-up/reset flow, Map, Reports,
+  Security (student and staff), staff report detail, report form, Settings. Entrance
+  animations, tab fade, pins that pop in, new reports that send out a ring, people on the
+  map with radar rings, a stats pill on the map ("10 new, 1 in progress") with rolling
+  numbers, rolling counts in the Reports columns and the staff tabs, and a draining ring
+  with a rolling countdown while sharing.
+- The map got much richer: grass texture, hedge and gate, paving, zebra crossing, car park
+  with cars, fountain, benches, lamp posts, bushes, a pond with stones, reeds and a dock,
+  deeper building shadows, roof shingles, brick courses, window glow, and a feature for each
+  building (library columns and steps, chapel rose window and belfry, solar panels and an
+  antenna on Data Sciences, a portico on Admissions, balconies and chimneys on the dorms).
+  A second, animated layer draws swaying trees, drifting cloud shadows, shimmering water, the
+  fountain spray, breathing lamp light, a waving flag, a blinking antenna light and fireflies.
+  The still drawing is kept in its own layer and is not redrawn every frame.
+- New package: `flutter_animate` (approved).
+
+**How it was checked (run here)**
+- `flutter analyze`: clean. `flutter test`: 125 pass (110 old, 15 new). `flutter build apk
+  --debug`: builds, and the compiled shader is inside the APK.
+- New tests: rolling numbers (rolls, settles, screen-reader label, 9 to 10), motion on/off,
+  glass panel fallback and taps, the shader compiles (breaking it on purpose makes the build
+  fail with a clear message), the whole app running 15+ seconds with motion ON (this found a
+  real bug, see below), and scenery staying off buildings and safety spots (checked by
+  putting a lamp inside the library on purpose).
+- Looked at a picture of every screen (`flutter test tool/snapshots_test.dart`), plus the
+  sheet, sharing-on, form and staff-detail screens. Ran the Linux preview for a minute with
+  no errors in the console.
+- Reviewed by the separate Opus reviewer: PASS, nothing blocking. It also tried large text
+  sizes (up to 2x) on small screens and found no new overflows.
+
+**What broke and how it was fixed**
+- The floating glass nav bar covered the Submit button and the map's search bar. Tests caught
+  it. Each tab now leaves room for the bar.
+- The big countdown digits overflowed the ring (found by the motion-on test; real phones with
+  a large text size would hit it too). They now scale down to fit.
+- The map's mode switch first used fixed-width buttons, which overflowed in tests; it now sizes
+  both halves to the wider one.
+- Two test finders used "the first CustomPaint is the map". The map drawing now has the key
+  `campus-canvas` and the two finders use it (assertions unchanged).
+- I ran `dart format` on a whole folder, which rewrote unrelated lines. I reverted the map
+  file and redid only my changes. Some auth files still carry a little formatting noise.
+
+**NOT checked (needs your phone)**
+- The liquid lens itself (the test engine has no Impeller). If it does not show, run once
+  with `flutter run --enable-impeller` and look at the nav bar's edges.
+- Frame rate, heat and battery with blur plus the moving background (reviewer's advice: if
+  it stutters on a mid-range phone, slow the background clock).
+- Possible cosmetic issues the reviewer could not rule out on Impeller: glass that shows
+  stale content behind it because all panels share one blurred copy of the screen (check:
+  scroll the Security tab so cards pass under the nav bar), a bright band along the nav bar's
+  bottom edge, and glass looking flat for about 0.4 s while a card fades in.
+- Whether "Remove animations" on the phone really freezes the motion.
+- Not touched: Firebase push, `.env`, and pasting the SQL are still your open items.

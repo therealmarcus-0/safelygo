@@ -4,11 +4,16 @@ import '../../data/models.dart';
 import '../../helpers.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass/glass.dart';
 
 /// Account recovery, last step: choose a new password. Shown by the AuthGate
 /// right after a correct reset code.
 class NewPasswordScreen extends StatefulWidget {
-  const NewPasswordScreen({super.key, required this.auth, required this.onDone});
+  const NewPasswordScreen({
+    super.key,
+    required this.auth,
+    required this.onDone,
+  });
   final AuthService auth;
 
   /// Called after the password was changed; the gate then shows the app.
@@ -50,13 +55,16 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return GlassScaffold(
       appBar: AppBar(
         title: const Text('Choose a new password'),
         automaticallyImplyLeading: false,
         actions: [
           // Backing out signs the half-finished session out again.
-          TextButton(onPressed: _busy ? null : widget.auth.signOut, child: const Text('Cancel')),
+          TextButton(
+            onPressed: _busy ? null : widget.auth.signOut,
+            child: const Text('Cancel'),
+          ),
         ],
       ),
       body: SafeArea(
@@ -65,33 +73,43 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _form,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PasswordField(
-                      controller: _password,
-                      label: 'New password (8+ characters)',
-                      validator: validatePassword,
-                      textInputAction: TextInputAction.next,
-                    ),
-                    const SizedBox(height: 12),
-                    PasswordField(
-                      controller: _confirm,
-                      label: 'Confirm new password',
-                      validator: (v) => v != _password.text ? 'The passwords do not match' : null,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _save(),
-                    ),
-                    if (_error != null) ...[
+              child: GlassPanel(
+                radius: 28,
+                padding: const EdgeInsets.all(20),
+                child: Form(
+                  key: _form,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      PasswordField(
+                        controller: _password,
+                        label: 'New password (8+ characters)',
+                        validator: validatePassword,
+                        textInputAction: TextInputAction.next,
+                      ),
                       const SizedBox(height: 12),
-                      ErrorBanner(_error!),
+                      PasswordField(
+                        controller: _confirm,
+                        label: 'Confirm new password',
+                        validator: (v) => v != _password.text
+                            ? 'The passwords do not match'
+                            : null,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _save(),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 12),
+                        ErrorBanner(_error!),
+                      ],
+                      const SizedBox(height: 16),
+                      BusyButton(
+                        label: 'Save password',
+                        busy: _busy,
+                        onPressed: _save,
+                      ),
                     ],
-                    const SizedBox(height: 16),
-                    BusyButton(label: 'Save password', busy: _busy, onPressed: _save),
-                  ],
+                  ),
                 ),
               ),
             ),

@@ -4,6 +4,7 @@ import '../../data/models.dart';
 import '../../helpers.dart';
 import '../../services/app_services.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass/glass.dart';
 
 /// Trusted contacts: ask someone by email, accept or decline requests sent to
 /// you, and remove people. Nobody sees your location until they accept.
@@ -83,7 +84,7 @@ class _TrustedContactsCardState extends State<TrustedContactsCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return GlassCard(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: FutureBuilder<List<ContactLink>>(

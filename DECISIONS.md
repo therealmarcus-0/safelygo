@@ -67,3 +67,28 @@ requests expire after 7 days. Recommended: C (smallest, no new screen).
 2. **Background location** (pin keeps moving when the app is closed): skip, or
    worth the extra work? Recommended: skip for the contest.
 
+
+## 2026-12-26: UI redesign "Night Watch Glass" (answers from Marcus)
+
+Marcus asked for a better UI: frosted panels, liquid glass, smooth animations, richer
+map art, scrolling numbers. He chose:
+
+| Question | Choice | Why |
+|---|---|---|
+| How to build the glass | Real blur plus a "liquid" refraction shader | Most impressive look. Riskier: the shader only runs on Flutter's Impeller renderer and cannot be seen on this computer, so every panel falls back to plain frosted glass automatically |
+| Map art | Richer, still drawn in code | Keeps map positions unchanged so his own illustration can still go underneath in polish week |
+| Where to start | Whole app in one pass | Consistent look sooner |
+| Animation package | `flutter_animate` | Short chained animations. This is the only new dependency |
+
+Defaults the AI picked while building (change any):
+
+| Choice | Why |
+|---|---|
+| All endless motion (moving background colors, swaying trees, glow pulses) stops when the phone's "Remove animations" setting is on | Accessibility; it also lets the tests finish (`pumpAndSettle` never ends if something loops forever) |
+| Only a few big things use real blur (nav bar, sheets, headers, a few cards). Long lists use a cheaper "faux glass" with no blur | Many blurs at once can slow down older phones |
+| The refraction shader is used on the nav bar, the map's mode pill, the search panel and bottom sheets only | Biggest, most visible panels; keeps cost low |
+| The shiny rim and moving glint on glass are drawn with normal Flutter code, not a shader | Works everywhere, shows up in the screenshots, nothing to go wrong |
+| The sharing ring is scaled to the smallest timer that fits the time left (15 min, 30 min, 1 hr, 2 hr) | The app does not save when a share started, so it cannot know the exact starting length |
+| Each screen brings its own aurora backdrop (`GlassScaffold`), instead of one backdrop under the whole app | Screens slide over each other cleanly; see-through screens would show the old screen through the new one while sliding |
+| Scenery on the map (lamps, benches, fountain, car park, dock, flagpole, bushes) has fixed positions in `campus_layout.dart`, checked by a test to stay off buildings and safety spots | Pins and safety-spot markers must never hide behind decoration |
+| Added `flutter_test_config.dart` (project root): every test runs with "Remove animations" on, except the ones that test motion | See the first row |

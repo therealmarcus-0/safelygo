@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../data/models.dart';
 import '../../helpers.dart';
 import '../../services/app_services.dart';
 import '../../theme.dart';
+import '../../widgets/glass/glass.dart';
+import 'campus_ambient_painter.dart';
 import 'campus_layout.dart';
 import 'campus_painter.dart';
 
@@ -148,7 +151,16 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Campus map')),
+      backgroundColor: Colors.transparent, // the aurora backdrop shows through
+      // The map runs underneath the title, which floats on a small pane of glass.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        title: GlassPanel(
+          radius: 20,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Text('Campus map', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        ),
+      ),
       body: FutureBuilder<List<Place>>(
         future: _places,
         builder: (context, placesSnapshot) {
@@ -255,13 +267,28 @@ class _MapScreenState extends State<MapScreen> {
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
+                        // The still drawing sits in its own layer, so it is drawn once and the
+                        // moving scenery on top can repaint every frame without redrawing it.
                         Positioned.fill(
-                          child: CustomPaint(
-                            painter: CampusPainter(
-                              places: places,
-                              securityMode: security,
-                              busyPlaces: busy,
-                              highlightId: _highlightId,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              key: const Key('campus-canvas'),
+                              painter: CampusPainter(
+                                places: places,
+                                securityMode: security,
+                                busyPlaces: busy,
+                                highlightId: _highlightId,
+                              ),
+                            ),
+                          ),
+                        ),
+                        // Swaying trees, drifting clouds, water, lamp light. Never takes taps.
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: CampusAmbientPainter(clock: AmbientClock.of(context), places: places),
+                              ),
                             ),
                           ),
                         ),
@@ -328,11 +355,13 @@ class _MapScreenState extends State<MapScreen> {
           Align(
             alignment: Alignment.topCenter,
             child: Padding(
-              padding: const EdgeInsets.only(top: 8),
+              // Start below the floating title (the map runs under it).
+              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _modeSelector(),
+                  Padding(padding: const EdgeInsets.only(top: 6), child: _statsPill(reports)),
                   if (_highlightId != null && placeById[_highlightId] != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -387,37 +416,87 @@ class _MapScreenState extends State<MapScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: () => setState(() => _mode = mode),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: selected ? AppColors.teal.withValues(alpha: 0.22) : null,
-              borderRadius: BorderRadius.circular(20),
-              border: selected ? Border.all(color: AppColors.teal) : Border.all(color: Colors.transparent),
+          child: SizedBox(
+            height: 38,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 18, color: selected ? AppColors.teal : Colors.white70),
+                const SizedBox(width: 6),
+                Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: selected ? AppColors.teal : Colors.white70)),
+              ]),
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 18, color: selected ? AppColors.teal : null),
-              const SizedBox(width: 6),
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: selected ? AppColors.teal : null)),
-            ]),
           ),
         ),
       );
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          button(MapMode.normal, Icons.map_outlined, 'Normal'),
-          button(MapMode.security, Icons.shield_outlined, 'Security'),
-          IconButton(
-            tooltip: 'Reset view',
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.center_focus_strong_outlined),
-            onPressed: _resetView,
+    return GlassPanel(
+      radius: 26,
+      liquid: true,
+      padding: const EdgeInsets.all(4),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        // IntrinsicWidth makes both buttons as wide as the wider one, so the
+        // sliding pill (exactly half the width) always lines up with its button.
+        IntrinsicWidth(
+          child: Stack(children: [
+            Positioned.fill(
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+                alignment: _mode == MapMode.normal ? Alignment.centerLeft : Alignment.centerRight,
+                child: FractionallySizedBox(
+                  widthFactor: 0.5,
+                  heightFactor: 1,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.teal.withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.teal.withValues(alpha: 0.8)),
+                      boxShadow: [BoxShadow(color: AppColors.teal.withValues(alpha: 0.35), blurRadius: 14, spreadRadius: -2)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Row(children: [
+              Expanded(child: button(MapMode.normal, Icons.map_outlined, 'Normal')),
+              Expanded(child: button(MapMode.security, Icons.shield_outlined, 'Security')),
+            ]),
+          ]),
+        ),
+        IconButton(
+          tooltip: 'Reset view',
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.center_focus_strong_outlined),
+          onPressed: _resetView,
+        ),
+      ]),
+    );
+  }
+
+  /// A small glass pill with how many reports are open. The numbers roll when they change.
+  Widget _statsPill(List<Report> reports) {
+    final fresh = reports.where((r) => r.status == ReportStatus.newReport).length;
+    final inProgress = reports.where((r) => r.status == ReportStatus.inProgress).length;
+    Widget part(Color color, int count, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle, boxShadow: [BoxShadow(color: color.withValues(alpha: 0.8), blurRadius: 6)]),
           ),
-        ]),
-      ),
+          const SizedBox(width: 6),
+          RollingNumber('$count', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+          Text(' $label', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+        ]);
+    return GlassPanel(
+      radius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        part(AppColors.statusNew, fresh, 'new'),
+        const SizedBox(width: 14),
+        part(AppColors.statusInProgress, inProgress, 'in progress'),
+      ]),
     );
   }
 
@@ -426,8 +505,11 @@ class _MapScreenState extends State<MapScreen> {
     final matches = places.where((p) => text.isEmpty || p.name.toLowerCase().contains(text)).take(5).toList();
 
     return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Card(
+      // Sits above the floating navigation bar.
+      padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + MediaQuery.paddingOf(context).bottom),
+      child: GlassPanel(
+        radius: 24,
+        liquid: true,
         child: AnimatedSize(
           duration: const Duration(milliseconds: 180),
           alignment: Alignment.bottomCenter,
@@ -482,51 +564,41 @@ class _MapScreenState extends State<MapScreen> {
   // -------------------------------------------------------------- sheets
 
   void _showReportSheet(Report report, Place place) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Icon(report.category.icon),
-                const SizedBox(width: 8),
-                Expanded(child: Text(report.category.label, style: Theme.of(context).textTheme.titleLarge)),
-              ]),
-              const SizedBox(height: 12),
-              _StatusChip(report.status),
-              const SizedBox(height: 8),
-              Text('Where: ${place.name}'),
-              Text('Sent: ${formatDateTime(report.createdAt)}'),
-            ],
-          ),
-        ),
+    showGlassSheet<void>(
+      context,
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(report.category.icon),
+            const SizedBox(width: 8),
+            Expanded(child: Text(report.category.label, style: Theme.of(context).textTheme.titleLarge)),
+          ]),
+          const SizedBox(height: 12),
+          _StatusChip(report.status),
+          const SizedBox(height: 8),
+          Text('Where: ${place.name}'),
+          Text('Sent: ${formatDateTime(report.createdAt)}'),
+        ],
       ),
     );
   }
 
   void _showSpotSheet(Place spot) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Icon(_spotIcon(spot), color: AppColors.teal),
-                const SizedBox(width: 8),
-                Expanded(child: Text(spot.name, style: Theme.of(context).textTheme.titleLarge)),
-              ]),
-              if (spot.description.isNotEmpty) ...[const SizedBox(height: 8), Text(spot.description)],
-            ],
-          ),
-        ),
+    showGlassSheet<void>(
+      context,
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(_spotIcon(spot), color: AppColors.teal),
+            const SizedBox(width: 8),
+            Expanded(child: Text(spot.name, style: Theme.of(context).textTheme.titleLarge)),
+          ]),
+          if (spot.description.isNotEmpty) ...[const SizedBox(height: 8), Text(spot.description)],
+        ],
       ),
     );
   }
@@ -534,31 +606,28 @@ class _MapScreenState extends State<MapScreen> {
   void _showPlaceSheet(Place place, List<Report> allReports) {
     final here = allReports.where((r) => r.placeId == place.id && r.status != ReportStatus.resolved).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(place.name, style: Theme.of(context).textTheme.titleLarge),
-              if (place.description.isNotEmpty) ...[const SizedBox(height: 4), Text(place.description)],
-              const SizedBox(height: 16),
-              Text(here.isEmpty ? 'No open reports here.' : '${here.length} open report${here.length == 1 ? '' : 's'}',
-                  style: Theme.of(context).textTheme.titleSmall),
-              for (final r in here)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(r.category.icon),
-                  title: Text(r.category.label),
-                  subtitle: Text(timeAgo(r.createdAt)),
-                  trailing: _StatusChip(r.status),
-                ),
-            ],
-          ),
+    showGlassSheet<void>(
+      context,
+      scrollable: true,
+      builder: (_) => ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.5),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Text(place.name, style: Theme.of(context).textTheme.titleLarge),
+            if (place.description.isNotEmpty) ...[const SizedBox(height: 4), Text(place.description)],
+            const SizedBox(height: 16),
+            Text(here.isEmpty ? 'No open reports here.' : '${here.length} open report${here.length == 1 ? '' : 's'}',
+                style: Theme.of(context).textTheme.titleSmall),
+            for (final r in here)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(r.category.icon),
+                title: Text(r.category.label),
+                subtitle: Text(timeAgo(r.createdAt)),
+                trailing: _StatusChip(r.status),
+              ),
+          ],
         ),
       ),
     );
@@ -598,7 +667,8 @@ class _PinMarker extends StatelessWidget {
     final report = pin.report;
     final color = report == null ? AppColors.amber : AppColors.forStatus(report.status);
     final resolved = report?.status == ReportStatus.resolved;
-    return GestureDetector(
+    final isNew = report?.status == ReportStatus.newReport;
+    Widget marker = GestureDetector(
       onTap: onTap,
       child: Opacity(
         opacity: resolved ? 0.55 : 1,
@@ -620,7 +690,64 @@ class _PinMarker extends StatelessWidget {
         ),
       ),
     );
+    // New reports send out a slow ring, so they catch the eye.
+    if (isNew) {
+      marker = Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(child: IgnorePointer(child: _PulseRing(color: color))),
+        marker,
+      ]);
+    }
+    // Pins pop onto the map when they first appear.
+    if (motionOn(context)) {
+      marker = marker
+          .animate()
+          .scale(begin: const Offset(0.2, 0.2), end: const Offset(1, 1), duration: 480.ms, curve: Curves.easeOutBack)
+          .fadeIn(duration: 220.ms);
+    }
+    return marker;
   }
+}
+
+/// A ring that swells out from a pin and fades, again and again.
+class _PulseRing extends StatelessWidget {
+  const _PulseRing({required this.color, this.speed = 16, this.rings = 1});
+  final Color color;
+  final int speed; // pulses per turn of the shared clock (16 = one every 3 seconds)
+  final int rings;
+
+  @override
+  Widget build(BuildContext context) {
+    final clock = AmbientClock.of(context);
+    return AnimatedBuilder(
+      animation: clock,
+      builder: (context, _) => CustomPaint(painter: _PulseRingPainter(color, (clock.value * speed) % 1, rings)),
+    );
+  }
+}
+
+class _PulseRingPainter extends CustomPainter {
+  _PulseRingPainter(this.color, this.phase, this.rings);
+  final Color color;
+  final double phase;
+  final int rings;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < rings; i++) {
+      final p = (phase + i / rings) % 1;
+      canvas.drawCircle(
+        size.center(Offset.zero),
+        size.width / 2 * (1 + 0.9 * p),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = color.withValues(alpha: 0.55 * (1 - p)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PulseRingPainter old) => old.phase != phase || old.color != color;
 }
 
 class _SafetySpotMarker extends StatelessWidget {
@@ -659,16 +786,25 @@ class _PersonMarker extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        SizedBox(
           width: _pinSize,
           height: _pinSize,
-          decoration: BoxDecoration(
-            color: isMe ? AppColors.teal : _personColor,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2.5),
-            boxShadow: [BoxShadow(color: _personColor.withValues(alpha: 0.6), blurRadius: 10, spreadRadius: 2)],
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Radar rings: this person is live on the map.
+              Positioned.fill(child: IgnorePointer(child: _PulseRing(color: isMe ? AppColors.teal : _personColor, speed: 12, rings: 2))),
+              Container(
+                decoration: BoxDecoration(
+                  color: isMe ? AppColors.teal : _personColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                  boxShadow: [BoxShadow(color: _personColor.withValues(alpha: 0.6), blurRadius: 10, spreadRadius: 2)],
+                ),
+                child: const Center(child: Icon(Icons.person, size: 18, color: Colors.white)),
+              ),
+            ],
           ),
-          child: const Icon(Icons.person, size: 18, color: Colors.white),
         ),
         Container(
           margin: const EdgeInsets.only(top: 2),
