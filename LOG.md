@@ -247,3 +247,27 @@ and a real Android screen's proportions.
   bottom edge, and glass looking flat for about 0.4 s while a card fades in.
 - Whether "Remove animations" on the phone really freezes the motion.
 - Not touched: Firebase push, `.env`, and pasting the SQL are still your open items.
+
+
+## 2026-12-27: Checks and docs (no database yet)
+
+Marcus asked me to do everything that needs no input from him.
+
+**Checked (run here)**
+- `flutter analyze`: clean. `flutter test`: 125 pass. `flutter build apk --debug`: builds.
+- `bash supabase/tests/run_local_tests.sh`: ALL SECURITY TESTS PASSED.
+  `node --test supabase/functions/notify-contacts/logic.test.ts`: 5 of 5 pass.
+- Read `lib/data/supabase_repositories.dart` against the migrations: every table, column and
+  function name it uses exists (`submit_report`, `request_trusted_contact`,
+  `start_location_sharing`, the column-level grants, and the realtime publication). This is a
+  reading check only; it was NOT run against the real Supabase project.
+- Searched tracked files for keys and secrets (none), real-school wording (none), and logging of
+  coordinates (none). Android permissions are INTERNET and location only.
+- `.env` has the URL set and no secret key; `SUPABASE_PUBLISHABLE_KEY` is still empty.
+
+**Written**
+- `README.md`: replaced the default Flutter text with what the app is, how it is built and how to run it.
+- `DEMO_SCRIPT.md`: draft video scenes and short answers to likely judge questions.
+
+**Still blocked on Marcus:** the publishable key, pasting the 5 SQL files, the Firebase project,
+phone checks, his illustrated map, and the three open decisions in DECISIONS.md.

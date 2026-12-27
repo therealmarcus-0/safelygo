@@ -87,3 +87,15 @@ Tool: Claude Code, in the terminal.
   map, the whole app in one pass, and the `flutter_animate` package.
 - Also installed (with the AI, asked first): the Dart package `flutter_animate`.
 - Not yet run on my phone.
+
+
+## 2026-12-27
+
+Tool: Claude Code, in the terminal.
+
+**Part 7: checks and documents**
+- Model: Claude Sonnet 5.5 (`claude-sonnet-5-5`).
+- What the AI did: ran the existing checks (analyze, tests, database security tests, build, node
+  tests), compared the app's database calls with the SQL by reading, searched the repo for secrets,
+  and wrote `README.md` and `DEMO_SCRIPT.md`. No app code changed.
+- What I (Marcus) did: asked it to do everything possible without my input.
