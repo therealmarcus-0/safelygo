@@ -275,3 +275,19 @@ phone checks, his illustrated map, and the three open decisions in DECISIONS.md.
 **Later the same day:** launched the sample-data preview (`flutter run -d linux -t tool/preview_main.dart`)
 because `SUPABASE_PUBLISHABLE_KEY` is still empty, so the real app cannot start. It built and
 ran with no errors in the log; the window itself was not inspected by the AI.
+
+### Where we stopped (2026-12-27) and where to start tomorrow
+State: everything is committed and pushed; analyze, 125 tests, database security tests and
+the APK build all pass. Nothing has run against the real Supabase project or a phone.
+
+Start here, in this order (each needs Marcus):
+1. Paste the `sb_publishable_` key into `.env` (`SUPABASE_PUBLISHABLE_KEY=` is still empty).
+   Roll the old secret key in the Supabase dashboard too.
+2. Paste the 5 SQL files from `supabase/migrations/` (order in `supabase/SETUP.md`), then set the
+   auth options in SETUP.md section 3.
+3. `flutter run --dart-define-from-file=.env`, then walk through SETUP.md section 7 and report
+   anything that looks wrong. Expect bugs: this is the first real run.
+4. Create the Firebase project and add `android/app/google-services.json` (do not commit it).
+Then: phone checks of the glass UI, answer the 3 open decisions in DECISIONS.md, his illustrated
+map, demo video (`DEMO_SCRIPT.md`), BPA AI Usage form.
+Dates: all 8 features by Dec 31 (target); submission Jan 15, 2027, 11:59 p.m. ET.
