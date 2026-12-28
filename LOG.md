@@ -271,3 +271,7 @@ Marcus asked me to do everything that needs no input from him.
 
 **Still blocked on Marcus:** the publishable key, pasting the 5 SQL files, the Firebase project,
 phone checks, his illustrated map, and the three open decisions in DECISIONS.md.
+
+**Later the same day:** launched the sample-data preview (`flutter run -d linux -t tool/preview_main.dart`)
+because `SUPABASE_PUBLISHABLE_KEY` is still empty, so the real app cannot start. It built and
+ran with no errors in the log; the window itself was not inspected by the AI.
